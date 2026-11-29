@@ -110,22 +110,13 @@ var errRete = 'Non riusciamo a caricare gli articoli. Controllate la connessione
 /* ---------- pagine ---------- */
 var home = function () {
   Promise.all([categorie(), articoli(), impostazioni()]).then(function (r) {
-    var cats = r[0], arts = r[1];
-    var conta = {};
-    arts.forEach(function (a) { if (!disponibile(a)) return; cats.forEach(function (c) { if (famiglia(cats, c.id).indexOf(a.categoria_id) !== -1) conta[c.id] = (conta[c.id] || 0) + 1; }); });
+    var arts = r[1];
     var disp = arts.filter(disponibile);
-    var mos = disp.slice(0, 4);
-    document.getElementById('mosaico').innerHTML = mos.map(function (a) {
-      return '<a href="articolo.html?id=' + a.id + '" aria-label="' + esc(a.titolo) + '"><img src="' + esc(foto(a.foto[0])) + '" alt="" width="600" height="600"></a>';
-    }).join('');
     document.getElementById('fatti').innerHTML =
       '<div><b class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + '</b><span>Spedizione</span></div>' +
       '<div><b class="num">' + euro(IMPOSTAZIONI.soglia_gratis) + '</b><span>Da qui, è gratis</span></div>' +
       '<div><b class="num">3–4 giorni</b><span>Consegna in Italia</span></div>' +
       '<div><b>Anela</b><span>Ritiro in negozio</span></div>';
-    document.getElementById('reparti').innerHTML = radici(cats).filter(function (c) { return conta[c.id]; }).map(function (c) {
-      return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"><span>' + esc(c.nome) + '</span><span class="mut num">' + conta[c.id] + NB + '›</span></a>';
-    }).join('');
     document.getElementById('arrivi').innerHTML = disp.slice(0, 8).map(scheda).join('');
     document.getElementById('n-articoli').textContent = disp.length + ' articoli disponibili';
   }).catch(function () { document.getElementById('arrivi').innerHTML = '<p class="vuoto">' + errRete + '</p>'; });
@@ -384,7 +375,7 @@ var paginaOrdine = function () {
     var aggiorna = function () {
       var cons = form.consegna.value;
       document.getElementById('indirizzo').hidden = cons !== 'spedizione';
-      ['indirizzo', 'cap', 'citta'].forEach(function (k) { form[k === 'indirizzo' ? 'indirizzo' : k].required = cons === 'spedizione'; });
+      ['indirizzo', 'cap', 'citta', 'provincia'].forEach(function (k) { form[k].required = cons === 'spedizione'; });
       var rs = riepilogo(righe, cons);
       box.innerHTML = '<h2 style="font-size:22px;margin-bottom:10px">Il tuo ordine</h2>' + righe.map(function (x) {
         return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px"><span>' + esc(x.a.titolo) + (x.qty > 1 ? ' ×' + x.qty : '') + '</span><span class="num">' + euro(Number(x.a.prezzo) * x.qty) + '</span></div>';
@@ -404,7 +395,8 @@ var paginaOrdine = function () {
         articoli: righe.map(function (x) { return {id: x.a.id, qty: x.qty}; })
       };
       api('rpc/deb_crea_ordine', {method: 'POST', body: {p: dati}}).then(function (o) {
-        sessionStorage.setItem('deb-ultimo-ordine', JSON.stringify(Object.assign({}, o, {pagamento: dati.pagamento, nome: dati.nome})));
+        sessionStorage.setItem('deb-ultimo-ordine', JSON.stringify(Object.assign({}, o, {pagamento: dati.pagamento, nome: dati.nome,
+          consegna: dati.consegna, indirizzo: dati.indirizzo, cap: dati.cap, citta: dati.citta, provincia: dati.provincia, telefono: dati.telefono})));
         salvaBorsa([]);
         location.href = 'grazie.html?c=' + encodeURIComponent(o.codice);
       }).catch(function (err) {
@@ -425,11 +417,13 @@ var paginaGrazie = function () {
   var o = null; try { o = JSON.parse(sessionStorage.getItem('deb-ultimo-ordine')); } catch (e) {}
   if (!o || o.codice !== codice) o = {codice: codice};
   var righe = (o.articoli || []).map(function (x) { return '• ' + x.titolo + (x.qty > 1 ? ' ×' + x.qty : '') + ' — ' + euro(x.prezzo * x.qty); }).join('\n');
-  var testoWa = 'Ciao! Ho fatto l’ordine ' + o.codice + ' sul sito.' + (righe ? '\n' + righe + '\nTotale: ' + euro(o.totale) : '') + (o.consegna === 'ritiro' ? '\nPasso a ritirarlo ad Anela.' : '');
+  var indirizzo = o.consegna === 'spedizione' && o.indirizzo ? o.indirizzo + ', ' + o.cap + ' ' + o.citta + (o.provincia ? ' (' + o.provincia + ')' : '') : '';
+  var testoWa = 'Ciao! Ho fatto l’ordine ' + o.codice + ' sul sito.' + (righe ? '\n' + righe + '\nTotale: ' + euro(o.totale) : '') + (o.consegna === 'ritiro' ? '\nPasso a ritirarlo ad Anela.' : (indirizzo ? '\nSpedizione a: ' + indirizzo : ''));
   var pag = o.pagamento === 'carta' ? 'con carta o Postepay' : o.pagamento === 'paypal' ? 'con PayPal' : '';
   app.innerHTML = '<div class="w conferma"><div class="mut">Ordine ricevuto</div><div class="codice">' + esc(o.codice) + '</div>' +
     '<h1 style="font-size:30px;margin-top:12px">Grazie' + (o.nome ? ', ' + esc(o.nome.split(' ')[0]) : '') + '!</h1>' +
     '<p style="margin-top:10px">Abbiamo messo da parte gli articoli per te. ' + (o.totale != null ? 'Totale: <b class="num">' + euro(o.totale) + '</b>' + (o.spedizione ? ' (spedizione inclusa)' : '') + '.' : '') + '</p>' +
+    (indirizzo ? '<p style="margin-top:6px">Spedizione a: <b>' + esc(indirizzo) + '</b></p>' : '') +
     (pag ? '<p class="avviso" style="margin-top:16px">Il pagamento online ' + pag + ' è in attivazione su questo sito. Per ora completa l’ordine su WhatsApp: ti mandiamo noi il link per pagare.</p>' : '') +
     '<div style="display:grid;gap:10px;margin-top:20px;max-width:420px"><a class="b1" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(testoWa) + '">Conferma su WhatsApp</a><a class="b2" href="./">Torna al negozio</a></div>' +
     '<p class="mut" style="margin-top:18px;font-size:15px">Conserva il codice ' + esc(o.codice) + ': ti serve se ci scrivi.</p></div>';

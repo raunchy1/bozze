@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/publicsans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body data-pagina="ordine">
 <a class="salta" href="#app">Vai al contenuto</a>
@@ -45,7 +45,7 @@
 <div id="indirizzo">
 <div class="campo"><label for="indirizzo-i">Indirizzo</label><input id="indirizzo-i" name="indirizzo" autocomplete="street-address"></div>
 <div class="due"><div class="campo"><label for="cap">CAP</label><input id="cap" name="cap" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5"></div>
-<div class="campo"><label for="provincia">Provincia</label><input id="provincia" name="provincia" maxlength="2" autocomplete="address-level1" placeholder="SS"></div></div>
+<div class="campo"><label for="provincia">Provincia</label><input id="provincia" name="provincia" maxlength="2" autocomplete="address-level1" placeholder="SS" pattern="[A-Za-z]{2}" title="Due lettere, per esempio SS" style="text-transform:uppercase"></div></div>
 <div class="campo"><label for="citta">Città</label><input id="citta" name="citta" autocomplete="address-level2"></div>
 </div>
 </fieldset>
@@ -68,6 +68,6 @@
 <div><b>Ci trovi anche su</b>Facebook “deb nuovo e usato”<br><a href="https://www.vinted.it/member/83916878" target="_blank" rel="noopener">Vinted: jjg95135</a></div>
 <small>© <span data-anno>2026</span> Negozio del Usato DEB · Anteprima realizzata da <a href="https://websardegna.xyz" target="_blank" rel="noopener">WebSardegna</a></small>
 </div></footer>
-<script src="app.js?v=7" defer></script>
+<script src="app.js?v=8" defer></script>
 </body>
 </html>
