@@ -223,8 +223,8 @@ $('#f-registra').addEventListener('submit', function (e) {
 
 sb.auth.getSession().then(function (r) {
   var s = r.data && r.data.session;
-  if (!s) { mostraAccesso(); return; }
+  if (!s) { mostraAccesso(); if (location.hash === '#vendi') { setModo('registra'); msg('Registrati qui sotto: dopo l’accesso puoi mandare subito il tuo articolo.'); } return; }
   UTENTE = s.user;
-  caricaProfilo().then(mostraConto).catch(function () { mostraAccesso(); });
+  caricaProfilo().then(mostraConto).then(function () { if (location.hash === '#vendi') { var el = document.getElementById('vendi'); if (el) el.scrollIntoView({block: 'start'}); } }).catch(function () { mostraAccesso(); });
 });
 })();
