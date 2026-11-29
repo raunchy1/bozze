@@ -37,7 +37,24 @@ var ok = function (r) { if (r.error) throw r.error; return r.data; };
 var entra = function () {
   $('#v-accesso').classList.add('nascosto'); $('#v-pannello').classList.remove('nascosto'); $('#b-esci').classList.remove('nascosto');
   apri('ordini');
+  aggiornaRiepilogo();
   avviaNotifiche();
+};
+
+var aggiornaRiepilogo = function () {
+  var oggi = new Date().toISOString().slice(0, 10);
+  Promise.all([
+    sb.from('deb_visits').select('giorno,visite').eq('giorno', oggi).then(ok),
+    sb.from('deb_customers').select('id', {count: 'exact', head: true})
+  ]).then(function (r) {
+    var v = (r[0] && r[0][0] && r[0][0].visite) || 0;
+    var c = r[1].count || 0;
+    var box = $('#riepilogo');
+    box.hidden = false;
+    box.innerHTML = '<button type="button" class="riep" data-vai="clienti"><span><b class="num">' + v + '</b> visite oggi</span>' +
+      '<span><b class="num">' + c + '</b> clienti registrati</span><span class="riep-freccia">Clienti ›</span></button>';
+    box.querySelector('[data-vai]').addEventListener('click', function () { apri('clienti'); });
+  }).catch(function () {});
 };
 $('#f-accesso').addEventListener('submit', function (e) {
   e.preventDefault();
@@ -116,6 +133,7 @@ var apri = function (s) {
   $$('.schede button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-scheda') === s); });
   $('#contenuto').innerHTML = '<p class="caricamento">Caricamento…</p>';
   ({ordini: ordini, vendite: vendite, clienti: clienti, articoli: articoliLista, categorie: categorie, impostazioni: impostazioni})[s]();
+  aggiornaRiepilogo();
 };
 $$('.schede button').forEach(function (b) { b.addEventListener('click', function () { apri(b.getAttribute('data-scheda')); }); });
 var contaNuovi = function () {
