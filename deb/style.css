@@ -60,6 +60,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero .b2{background:transparent;color:var(--verde3);border-color:rgba(6,53,28,.5)}
 .hero .b2:hover{background:rgba(255,255,255,.35)}
 .hero .azioni{display:grid;gap:10px;margin-top:20px}
+@media (min-width:900px){.hero{grid-template-columns:1.05fr .95fr;align-items:center}}
+.hero-foto{margin:0;border-radius:12px;overflow:hidden;border:2px solid rgba(6,53,28,.18);background:var(--soft)}
+.hero-foto img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/3}
 .mosaico{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mosaico a{aspect-ratio:1/1;border-radius:var(--r);overflow:hidden;background:var(--soft)}
 .mosaico img{width:100%;height:100%;object-fit:cover;transition:transform .3s}

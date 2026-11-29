@@ -35,7 +35,7 @@ var api = function (path, opz) {
     });
   });
 };
-var IMPOSTAZIONI = {spedizione_costo: 7, soglia_gratis: 70, mappa_zoom: 15};
+var IMPOSTAZIONI = {spedizione_costo: 7, soglia_gratis: 50, mappa_zoom: 15};
 var TESTI = {indirizzo: 'Via Roma 12, Anela (SS)', mappa: 'Via Roma 12, Anela (SS)', orari: ''};
 var applicaTesti = function () {
   var ind = TESTI.indirizzo || 'Via Roma 12, Anela (SS)';
@@ -117,10 +117,10 @@ var home = function () {
     }).join('<span class="sep" aria-hidden="true">–</span>');
     document.getElementById('fatti').innerHTML =
       '<div><b class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + '</b><span>Spedizione</span></div>' +
-      '<div><b class="num">' + euro(IMPOSTAZIONI.soglia_gratis) + '</b><span>Da qui, è gratis</span></div>' +
+      '<div><b>Spedizione gratis</b><span>se superi i ' + euro(IMPOSTAZIONI.soglia_gratis) + ' di spesa</span></div>' +
       '<div><b class="num">3–4 giorni</b><span>Consegna in Italia</span></div>' +
       '<div><b>Anela</b><span>Ritiro in negozio</span></div>';
-    document.getElementById('arrivi').innerHTML = disp.slice(0, 8).map(scheda).join('');
+    document.getElementById('arrivi').innerHTML = disp.slice(0, 4).map(scheda).join('');
     document.getElementById('n-articoli').textContent = disp.length + ' articoli disponibili';
   }).catch(function () { document.getElementById('arrivi').innerHTML = '<p class="vuoto">' + errRete + '</p>'; });
 };
@@ -224,8 +224,10 @@ var catalogo = function () {
     var cats = r[0], arts = r[1];
     var cat = cats.filter(function (c) { return c.slug === slug; })[0];
     var ids = cat ? famiglia(cats, cat.id) : null;
+    var tutti = !cat && !q;
     var lista = (cat ? arts.filter(function (a) { return ids.indexOf(a.categoria_id) !== -1; }) : arts).filter(disponibile);
-    var titolo = cat ? cat.nome : 'Tutti gli articoli';
+    var nTutti = arts.filter(disponibile).length;
+    var titolo = cat ? cat.nome : 'Ultimi 10 articoli';
     var padre = padreDi(cats, cat);
     var catTrovate = [];
     if (q) {
@@ -235,6 +237,7 @@ var catalogo = function () {
       cat = null; padre = null;
       titolo = 'Risultati per «' + q + '»';
     }
+    if (tutti) { lista = lista.slice(0, 10); }
     document.title = titolo + ' · Negozio del Usato DEB';
     var conArticoli = function (c) { var f = famiglia(cats, c.id); return arts.some(function (a) { return disponibile(a) && f.indexOf(a.categoria_id) !== -1; }); };
     var top = radici(cats).filter(conArticoli);
@@ -248,12 +251,12 @@ var catalogo = function () {
       (catTrovate.length ? '<div class="sottofiltri" aria-label="Categorie che corrispondono">' + catTrovate.slice(0, 4).map(function (c) {
         return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">' + esc(c.nome) + '</a>';
       }).join('') + '</div>' : '') +
-      '<div class="filtri"><nav aria-label="Reparti"><a href="catalogo.html"' + (!cat && !q ? ' aria-current="page"' : '') + '>Tutti</a>' +
+      '<div class="filtri"><nav aria-label="Reparti"><a href="catalogo.html"' + (!cat && !q ? ' aria-current="page"' : '') + '>Ultimi 10</a>' +
       top.map(function (c) {
         var attivo = cat && famiglia(cats, c.id).indexOf(cat.id) !== -1;
         return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"' + (attivo ? ' aria-current="page"' : '') + '>' + esc(c.nome) + '</a>';
       }).join('') +
-      '</nav><span class="mut num" style="font-size:14px;white-space:nowrap">' + nDisp + ' disponibili</span></div>' +
+      '</nav><span class="mut num" style="font-size:14px;white-space:nowrap">' + (tutti ? nTutti : nDisp) + ' disponibili</span></div>' +
       (sotto.length ? '<div class="sottofiltri" aria-label="Sottocategorie">' + sotto.map(function (c) {
         var attivo = cat.id === c.id;
         return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"' + (attivo ? ' aria-current="page"' : '') + '>' + esc(c.nome) + '</a>';
@@ -286,7 +289,7 @@ var articolo = function () {
       '<p class="desc">' + esc(a.descrizione) + '</p>' +
       '<div class="righe"><div><span>Condizione</span><span>' + esc(a.condizione) + '</span></div>' +
       (a.dettaglio ? '<div><span>Dettagli</span><span>' + esc(a.dettaglio) + '</span></div>' : '') +
-      '<div><span>Spedizione</span><span class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + ', gratis da ' + euro(IMPOSTAZIONI.soglia_gratis) + ' · 3–4 giorni lavorativi</span></div>' +
+      '<div><span>Spedizione</span><span class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + ', gratis se superi i ' + euro(IMPOSTAZIONI.soglia_gratis) + ' · 3–4 giorni lavorativi</span></div>' +
       '<div><span>Ritiro</span><span>In negozio ad Anela</span></div></div>' +
       '<div class="azioni-art">' + (disp ? '<button type="button" class="b1" id="aggiungi">Aggiungi al carrello</button>' : '<button type="button" class="b1" disabled>Venduto</button>') +
       '<a class="b2" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Mi interessa: ' + a.titolo + ' (' + euro(a.prezzo) + ') — ' + location.href) + '">Chiedi su WhatsApp</a></div>' +
