@@ -31,7 +31,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand b{font-family:var(--h);font-size:22px;font-weight:800;letter-spacing:-.03em}
 .brand small{display:none;font-size:13px;color:rgba(6,53,28,.72)}
 @media (min-width:760px){.brand small{display:inline;white-space:nowrap}}
-@media (max-width:1100px){.brand small{display:none!important}}
+@media (max-width:1299px){.brand small{display:none!important}}
 .nav{display:none;gap:18px;font-size:15px;font-weight:500;white-space:nowrap}
 .nav a{text-decoration:none;color:rgba(6,53,28,.82)}
 .nav a:hover{text-decoration:underline;text-underline-offset:4px;color:var(--verde3)}
@@ -192,7 +192,7 @@ legend{font-family:var(--h);font-weight:700;font-size:20px;margin-bottom:8px;pad
 @media (min-width:820px){.dove-mappa{aspect-ratio:auto;min-height:320px}}
 
 /* ---------- ricerca ---------- */
-.cerca{position:relative;display:flex;align-items:center;flex:1 1 200px;max-width:300px;min-width:0}
+.cerca{position:relative;display:flex;align-items:center;flex:1 1 220px;max-width:330px;min-width:0}
 .cerca input{width:100%;min-height:40px;padding:8px 82px 8px 14px;border:1.5px solid rgba(6,53,28,.28);border-radius:999px;background:rgba(255,255,255,.9);font-size:15px;color:var(--verde3)}
 .cerca input::placeholder{color:rgba(6,53,28,.55)}
 .cerca input:focus{outline:2px solid var(--verde3);outline-offset:1px;background:#fff}
