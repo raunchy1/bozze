@@ -110,8 +110,11 @@ var errRete = 'Non riusciamo a caricare gli articoli. Controllate la connessione
 /* ---------- pagine ---------- */
 var home = function () {
   Promise.all([categorie(), articoli(), impostazioni()]).then(function (r) {
-    var arts = r[1];
+    var cats = r[0], arts = r[1];
     var disp = arts.filter(disponibile);
+    document.getElementById('cat-fila').innerHTML = cats.filter(function (c) { return !c.parent_id; }).map(function (c) {
+      return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">' + esc(c.nome) + '</a>';
+    }).join('<span class="sep" aria-hidden="true">–</span>');
     document.getElementById('fatti').innerHTML =
       '<div><b class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + '</b><span>Spedizione</span></div>' +
       '<div><b class="num">' + euro(IMPOSTAZIONI.soglia_gratis) + '</b><span>Da qui, è gratis</span></div>' +
