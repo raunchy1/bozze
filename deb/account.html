@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Il tuo conto · Negozio del Usato DEB</title>
+<meta name="description" content="Conto cliente: registrati, vendi i tuoi oggetti e segui i guadagni.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#6BE34A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Il tuo conto · Negozio del Usato DEB">
+<meta property="og:description" content="Conto cliente: registrati, vendi i tuoi oggetti e segui i guadagni.">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/publicsans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body data-pagina="conto">
+<a class="salta" href="#app">Vai al contenuto</a>
+<header class="bar"><div class="w">
+<a class="brand" href="./" aria-label="Negozio del Usato DEB, home"><img src="img/logo-verde.svg" alt="" width="32" height="32"><b>DEB</b><small>Negozio del Usato · Anela</small></a>
+<nav class="nav" aria-label="Sezioni"><a href="catalogo.html">Tutti gli articoli</a><a href="catalogo.html?c=abbigliamento" data-cat>Abbigliamento</a><a href="catalogo.html?c=collezionismo" data-cat>Collezionismo</a><a href="account.html#vendi">Vendi</a><a href="#contatti">Contatti</a></nav>
+<form class="cerca" role="search" action="catalogo.html" method="get" id="f-cerca">
+<label class="sr-only" for="q">Cerca nel negozio</label>
+<input id="q" name="q" type="search" placeholder="Cerca nel negozio" autocomplete="off" enterkeyhint="search">
+<button type="submit">Cerca</button>
+<div class="sug" id="sug" role="listbox" aria-label="Suggerimenti" hidden></div>
+</form>
+<a class="conto" href="account.html" id="link-conto">Accedi</a>
+<a class="bag" href="carrello.html">Carrello <i class="num" data-contatore>0</i></a>
+</div></header>
+<main id="app">
+<div class="w conto-pag">
+<section id="v-accesso">
+<h1>Il tuo conto</h1>
+<p class="mut">Registrati per vendere i tuoi oggetti con noi: li controlliamo, li mettiamo online e quando si vendono ricevi il 30%.</p>
+<div class="switch"><button type="button" id="t-accedi" aria-pressed="true">Accedi</button><button type="button" id="t-registra" aria-pressed="false">Registrati</button></div>
+<form id="f-accedi">
+<div class="campo"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" required></div>
+<div class="campo"><label for="a-pass">Password</label><input id="a-pass" type="password" autocomplete="current-password" required></div>
+<button class="b1 pieno-larghezza" type="submit" style="margin-top:16px">Accedi</button>
+</form>
+<form id="f-registra" hidden>
+<div class="due"><div class="campo"><label for="r-nome">Nome</label><input id="r-nome" autocomplete="given-name" required></div>
+<div class="campo"><label for="r-cognome">Cognome</label><input id="r-cognome" autocomplete="family-name" required></div></div>
+<div class="campo"><label for="r-email">Email</label><input id="r-email" type="email" autocomplete="email" required></div>
+<div class="campo"><label for="r-pass">Password (min. 6 caratteri)</label><input id="r-pass" type="password" autocomplete="new-password" minlength="6" required></div>
+<button class="b1 pieno-larghezza" type="submit" style="margin-top:16px">Crea il conto</button>
+</form>
+<p class="errore-campo" id="msg" role="alert"></p>
+</section>
+<section id="v-conto" hidden></section>
+</div>
+</main>
+<footer class="piede" id="contatti"><div class="w">
+<div><b>Negozio del Usato DEB</b>Via Roma 12, Anela (SS)<br>Nuovo e usato · Aperti dal 2022<br>Spedizione in tutta Italia in 3–4 giorni lavorativi</div>
+<div><b>Contatti</b><a href="https://wa.me/393890434162">WhatsApp 389 043 4162</a><br><a href="tel:+393890434162">Chiama 389 043 4162</a></div>
+<div><b>Ci trovi anche su</b>Facebook “deb nuovo e usato”<br><a href="https://www.vinted.it/member/83916878" target="_blank" rel="noopener">Vinted: jjg95135</a></div>
+<small>© <span data-anno>2026</span> Negozio del Usato DEB · Anteprima realizzata da <a href="https://websardegna.xyz" target="_blank" rel="noopener">WebSardegna</a></small>
+</div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" integrity="sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u" crossorigin="anonymous"></script>
+<script src="account.js?v=1" defer></script>
+</body>
+</html>

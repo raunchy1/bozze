@@ -30,11 +30,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand img{width:32px;height:32px}
 .brand b{font-family:var(--h);font-size:22px;font-weight:800;letter-spacing:-.03em}
 .brand small{display:none;font-size:13px;color:rgba(6,53,28,.72)}
-@media (min-width:760px){.brand small{display:inline}}
-.nav{display:none;gap:24px;font-size:15px;font-weight:500}
+@media (min-width:760px){.brand small{display:inline;white-space:nowrap}}
+@media (max-width:1100px){.brand small{display:none!important}}
+.nav{display:none;gap:18px;font-size:15px;font-weight:500;white-space:nowrap}
 .nav a{text-decoration:none;color:rgba(6,53,28,.82)}
 .nav a:hover{text-decoration:underline;text-underline-offset:4px;color:var(--verde3)}
 @media (min-width:900px){.nav{display:flex}}
+@media (min-width:900px) and (max-width:1199px){.nav [data-cat]{display:none}}
 .bag{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-size:15px;font-weight:600;text-decoration:none;color:var(--verde3)}
 .bag i{font-style:normal;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
 .bag i.pieno{background:var(--verde3);color:#fff}
@@ -188,3 +190,46 @@ legend{font-family:var(--h);font-weight:700;font-size:20px;margin-bottom:8px;pad
 .dove-mappa{aspect-ratio:4/3;min-height:260px;border-radius:var(--r);overflow:hidden;background:var(--soft);border:1px solid var(--line)}
 .dove-mappa iframe{display:block;width:100%;height:100%;border:0}
 @media (min-width:820px){.dove-mappa{aspect-ratio:auto;min-height:320px}}
+
+/* ---------- ricerca ---------- */
+.cerca{position:relative;display:flex;align-items:center;flex:1 1 200px;max-width:300px;min-width:0}
+.cerca input{width:100%;min-height:40px;padding:8px 82px 8px 14px;border:1.5px solid rgba(6,53,28,.28);border-radius:999px;background:rgba(255,255,255,.9);font-size:15px;color:var(--verde3)}
+.cerca input::placeholder{color:rgba(6,53,28,.55)}
+.cerca input:focus{outline:2px solid var(--verde3);outline-offset:1px;background:#fff}
+.cerca button{position:absolute;right:4px;top:4px;bottom:4px;padding:0 12px;border:0;border-radius:999px;background:var(--verde3);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.cerca button:hover{background:#0B3E22}
+.sug{position:absolute;top:calc(100% + 6px);left:0;right:0;min-width:280px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(6,53,28,.18);padding:6px;z-index:60;max-height:70vh;overflow:auto}
+.sug a{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px}
+.sug a:hover,.sug a:focus{background:var(--soft)}
+.sug img{width:40px;height:40px;border-radius:6px;object-fit:cover;flex:none}
+.sug .tipo{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);padding:8px 8px 2px}
+.sug .vuoto-sug{padding:10px;font-size:14px;color:var(--ink2)}
+.conto{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--verde3);text-decoration:none;padding:0 2px;white-space:nowrap}
+.conto:hover{text-decoration:underline;text-underline-offset:4px}
+@media (max-width:759px){
+  .bar .w{height:auto;padding:8px 0;flex-wrap:wrap;row-gap:8px;gap:12px}
+  .cerca{order:3;flex-basis:100%;max-width:none}
+  .cerca input{min-height:42px}
+}
+
+/* ---------- vendi ---------- */
+.vendi{background:var(--soft);border-radius:var(--r);padding:24px}
+.vendi p{max-width:56ch;margin-top:10px}
+.vendi .passi{margin:16px 0 20px;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+.vendi .passi li{padding-left:26px;position:relative}
+.vendi .passi li::before{content:"›";position:absolute;left:8px;font-weight:700;color:var(--verde2)}
+.vendi b{font-weight:700}
+
+/* ---------- conto cliente ---------- */
+.conto-pag{max-width:620px;margin:0 auto;padding:26px 0 10px}
+.conto-pag h1{margin-bottom:6px}
+.conto-pag .switch{display:flex;gap:8px;margin:18px 0 6px}
+.conto-pag .switch button{flex:1;min-height:44px;border:1.5px solid #CFCEC8;background:#fff;border-radius:var(--r);font-size:15px;font-weight:600;cursor:pointer}
+.conto-pag .switch button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mio-stato{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:4px 10px;border-radius:999px;background:var(--soft)}
+.mio-stato.pubblicato{background:var(--verde);color:var(--verde3)}
+.mio-stato.rifiutato{background:#FBE3E1;color:#8C2318}
+.mio-stato.venduto{background:var(--y);color:var(--verde3)}
+.mio-art{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mio-art img{width:64px;height:64px;border-radius:8px;object-fit:cover}
+.mio-art .mut{font-size:14px}

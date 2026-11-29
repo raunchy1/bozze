@@ -115,7 +115,7 @@ var caricaCat = function () { return sb.from('deb_categories').select('*').order
 var apri = function (s) {
   $$('.schede button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-scheda') === s); });
   $('#contenuto').innerHTML = '<p class="caricamento">Caricamento…</p>';
-  ({ordini: ordini, articoli: articoliLista, categorie: categorie, impostazioni: impostazioni})[s]();
+  ({ordini: ordini, vendite: vendite, clienti: clienti, articoli: articoliLista, categorie: categorie, impostazioni: impostazioni})[s]();
 };
 $$('.schede button').forEach(function (b) { b.addEventListener('click', function () { apri(b.getAttribute('data-scheda')); }); });
 var contaNuovi = function () {
@@ -437,4 +437,107 @@ var impostazioni = function () {
     });
   }).catch(function (e) { $('#contenuto').innerHTML = '<p class="avviso err">' + esc(errore(e)) + '</p>'; });
 };
+
+/* ---------- vendite dei clienti ---------- */
+var VS = {in_attesa: 'Da verificare', pubblicato: 'Online', rifiutato: 'Rifiutato', venduto: 'Venduto'};
+var vendite = function () {
+  Promise.all([
+    sb.from('deb_seller_items').select('*').order('created_at', {ascending: false}).limit(200).then(ok),
+    sb.from('deb_payouts').select('*').order('created_at', {ascending: false}).limit(100).then(ok)
+  ]).then(function (r) {
+    var items = r[0], payouts = r[1];
+    var attesa = items.filter(function (x) { return x.stato === 'in_attesa'; });
+    var altre = items.filter(function (x) { return x.stato !== 'in_attesa'; });
+    var daPagare = payouts.filter(function (x) { return x.stato === 'da_pagare'; }).reduce(function (s, x) { return s + Number(x.importo); }, 0);
+    $('#n-vendite').textContent = attesa.length || '';
+    var c = $('#contenuto');
+    c.innerHTML = '<div class="testa-pan"><h1>Vendite clienti</h1><span class="mut" style="font-size:14px">Commissione negozio 70% · al cliente il 30%</span></div>' +
+      '<p class="mut" style="margin-bottom:14px">Ogni articolo mandato da un cliente resta fermo finché non lo approvate. Solo dopo la verifica va online.</p>' +
+      '<h2 style="font-size:19px;margin:18px 0 8px">Da verificare (' + attesa.length + ')</h2>' +
+      (attesa.length ? attesa.map(schedaVendita).join('') : '<p class="vuoto">Nessuna richiesta in attesa.</p>') +
+      '<h2 style="font-size:19px;margin:26px 0 8px">Commissioni ai clienti · da pagare ' + euro(daPagare) + '</h2>' +
+      (payouts.length ? payouts.map(function (p) {
+        return '<div class="riga-pag"><div><b>' + esc(p.titolo) + '</b><div class="mut">' + esc(p.seller_email || '') + ' · ordine ' + esc(p.order_code) + ' · ' + p.percentuale + '% di ' + euro(p.prezzo_vendita) + '</div></div>' +
+          '<div class="num">' + euro(p.importo) + '</div>' +
+          (p.stato === 'pagato' ? '<span class="stato completato">Pagato</span>' : '<button type="button" class="btn-pic" data-paga="' + p.id + '">Segna pagato</button>') + '</div>';
+      }).join('') : '<p class="vuoto">Nessuna commissione: appariranno quando un ordine con articoli di clienti passa a «Completato».</p>') +
+      '<h2 style="font-size:19px;margin:26px 0 8px">Tutti gli articoli dei clienti</h2>' +
+      (altre.length ? altre.map(function (a) {
+        return '<div class="riga-pag"><div><b>' + esc(a.titolo) + '</b><div class="mut num">' + euro(a.prezzo) + ' · ' + esc(a.seller_nome || a.seller_email || '') + '</div></div>' +
+          '<span class="mio-stato ' + a.stato + '">' + (VS[a.stato] || a.stato) + '</span></div>';
+      }).join('') : '<p class="vuoto">Ancora nessun articolo pubblicato.</p>');
+
+    $$('[data-approva]', c).forEach(function (b) {
+      b.addEventListener('click', function () {
+        b.disabled = true;
+        sb.rpc('deb_pubblica_articolo_cliente', {item_id: Number(b.getAttribute('data-approva'))}).then(ok)
+          .then(function () { toast('Pubblicato nel negozio'); vendite(); })
+          .catch(function (e) { toast(errore(e), true); b.disabled = false; });
+      });
+    });
+    $$('[data-rifiuta]', c).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var motivo = prompt('Motivo del rifiuto (lo vede il cliente):', 'Foto non nitide o articolo non conforme');
+        if (motivo === null) return;
+        b.disabled = true;
+        sb.rpc('deb_rifiuta_articolo_cliente', {item_id: Number(b.getAttribute('data-rifiuta')), motivo: motivo}).then(ok)
+          .then(function () { toast('Richiesta rifiutata'); vendite(); })
+          .catch(function (e) { toast(errore(e), true); b.disabled = false; });
+      });
+    });
+    $$('[data-paga]', c).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!confirm('Segnare questa commissione come pagata al cliente?')) return;
+        b.disabled = true;
+        sb.from('deb_payouts').update({stato: 'pagato', pagato_at: new Date().toISOString()}).eq('id', b.getAttribute('data-paga')).then(ok)
+          .then(function () { toast('Commissione segnata come pagata'); vendite(); })
+          .catch(function (e) { toast(errore(e), true); b.disabled = false; });
+      });
+    });
+  }).catch(function (e) { $('#contenuto').innerHTML = '<p class="avviso err">' + esc(errore(e)) + '</p>'; });
+};
+var schedaVendita = function (a) {
+  var f = (a.foto || [])[0] || '';
+  return '<article class="ord nuovo"><div class="top"><div><b>' + esc(a.titolo) + '</b> <span class="mio-stato in_attesa">Da verificare</span></div>' +
+    '<span class="data">' + new Date(a.created_at).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'}) + '</span></div>' +
+    '<div style="display:flex;gap:12px;margin-top:10px;align-items:flex-start">' +
+    (f ? '<img src="' + esc(urlFoto(f)) + '" alt="" style="width:88px;height:88px;border-radius:8px;object-fit:cover">' : '') +
+    '<div style="font-size:15px"><b class="num">' + euro(a.prezzo) + '</b><div class="mut">' + esc(a.seller_nome || '') + ' · ' + esc(a.seller_email || '') + '</div>' +
+    (a.descrizione ? '<div class="mut">' + esc(a.descrizione.slice(0, 220)) + '</div>' : '') +
+    '<div class="mut">Al cliente: <b>' + euro(Number(a.prezzo) * 0.30) + '</b> (30%)</div></div></div>' +
+    '<div class="azioni-o" style="margin-top:10px"><button type="button" class="btn-pic" data-approva="' + a.id + '">Approva e pubblica</button>' +
+    '<button type="button" class="btn-pic pericolo" data-rifiuta="' + a.id + '">Rifiuta</button></div></article>';
+};
+
+/* ---------- clienti e visite ---------- */
+var clienti = function () {
+  Promise.all([
+    sb.from('deb_customers').select('*').order('created_at', {ascending: false}).limit(300).then(ok),
+    sb.from('deb_visits').select('*').order('giorno', {ascending: false}).limit(14).then(ok)
+  ]).then(function (r) {
+    var cli = r[0], vis = r[1];
+    var oggi = vis[0] ? vis[0].visite : 0;
+    var ieri = vis[1] ? vis[1].visite : 0;
+    var max = Math.max.apply(null, vis.map(function (v) { return v.visite; }).concat([1]));
+    var sett = cli.filter(function (c) { return (Date.now() - new Date(c.created_at)) < 7 * 864e5; }).length;
+    $('#contenuto').innerHTML = '<div class="testa-pan"><h1>Clienti</h1><span class="mut" style="font-size:14px">Solo voi vedete questi dati</span></div>' +
+      '<div class="fatti" style="margin-top:6px"><div><b class="num">' + oggi + '</b><span>Visite oggi</span></div>' +
+      '<div><b class="num">' + ieri + '</b><span>Ieri</span></div>' +
+      '<div><b class="num">' + cli.length + '</b><span>Clienti registrati</span></div>' +
+      '<div><b class="num">' + sett + '</b><span>Nuovi in 7 giorni</span></div></div>' +
+      '<h2 style="font-size:19px;margin:24px 0 8px">Ultimi 14 giorni</h2>' +
+      '<div class="visite">' + vis.map(function (v) {
+        var d = new Date(v.giorno + 'T00:00:00');
+        return '<div><span class="mut">' + d.toLocaleDateString('it-IT', {day: '2-digit', month: '2-digit'}) + '</span>' +
+          '<div class="bar"><i style="width:' + Math.round(v.visite / max * 100) + '%"></i></div><b class="num">' + v.visite + '</b></div>';
+      }).join('') + '</div>' +
+      '<h2 style="font-size:19px;margin:24px 0 8px">Clienti registrati</h2>' +
+      (cli.length ? '<div class="tab-cli"><div class="th"><span>Nome</span><span>Email</span><span>Registrato</span></div>' + cli.map(function (c) {
+        return '<div class="tr"><span>' + esc((c.nome + ' ' + c.cognome).trim() || '—') + '</span><span>' + esc(c.email || '—') + '</span>' +
+          '<span class="mut">' + new Date(c.created_at).toLocaleDateString('it-IT', {day: '2-digit', month: 'short', year: 'numeric'}) + '</span></div>';
+      }).join('') + '</div>' : '<p class="vuoto">Ancora nessun cliente registrato.</p>') +
+      '<p class="mut" style="font-size:13px;margin-top:14px">Le visite contano una volta per sessione: sono persone, non pagine viste.</p>';
+  }).catch(function (e) { $('#contenuto').innerHTML = '<p class="avviso err">' + esc(errore(e)) + '</p>'; });
+};
+
 })();

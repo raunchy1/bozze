@@ -57,3 +57,14 @@
 .tit-sezione{font-family:var(--h);font-size:20px;margin:30px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
 .modulo .tit-sezione:first-of-type{margin-top:6px;padding-top:0;border-top:0}
 #a-mappa{display:inline-block;margin-top:6px;text-decoration:underline;text-underline-offset:3px}
+
+/* vendite clienti, clienti e visite */
+.riga-pag{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.riga-pag .num{font-weight:700;white-space:nowrap}
+.visite div{display:grid;grid-template-columns:56px 1fr 44px;gap:10px;align-items:center;min-height:28px;font-size:14px}
+.visite .bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.visite .bar i{display:block;height:8px;background:var(--verde2)}
+.tab-cli{margin-top:6px}
+.tab-cli .th,.tab-cli .tr{display:grid;grid-template-columns:1.1fr 1.4fr .8fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tab-cli .th{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+.schede{flex-wrap:wrap}

@@ -14,17 +14,24 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/publicsans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body data-pagina="ordine">
 <a class="salta" href="#app">Vai al contenuto</a>
 <header class="bar"><div class="w">
 <a class="brand" href="./" aria-label="Negozio del Usato DEB, home"><img src="img/logo-verde.svg" alt="" width="32" height="32"><b>DEB</b><small>Negozio del Usato · Anela</small></a>
-<nav class="nav" aria-label="Sezioni"><a href="catalogo.html">Tutti gli articoli</a><a href="catalogo.html?c=abbigliamento">Abbigliamento</a><a href="catalogo.html?c=collezionismo">Collezionismo</a><a href="#contatti">Contatti</a></nav>
-<a class="bag" href="borsa.html">Borsa <i class="num" data-contatore>0</i></a>
+<nav class="nav" aria-label="Sezioni"><a href="catalogo.html">Tutti gli articoli</a><a href="catalogo.html?c=abbigliamento" data-cat>Abbigliamento</a><a href="catalogo.html?c=collezionismo" data-cat>Collezionismo</a><a href="account.html#vendi">Vendi</a><a href="#contatti">Contatti</a></nav>
+<form class="cerca" role="search" action="catalogo.html" method="get" id="f-cerca">
+<label class="sr-only" for="q">Cerca nel negozio</label>
+<input id="q" name="q" type="search" placeholder="Cerca nel negozio" autocomplete="off" enterkeyhint="search">
+<button type="submit">Cerca</button>
+<div class="sug" id="sug" role="listbox" aria-label="Suggerimenti" hidden></div>
+</form>
+<a class="conto" href="account.html" id="link-conto">Accedi</a>
+<a class="bag" href="carrello.html">Carrello <i class="num" data-contatore>0</i></a>
 </div></header>
 <main id="app">
-<div class="w"><div class="briciole"><a href="borsa.html">Borsa</a> › Ordine</div><h1 class="tit-pag">Completa l’ordine</h1>
+<div class="w"><div class="briciole"><a href="carrello.html">Carrello</a> › Ordine</div><h1 class="tit-pag">Completa l’ordine</h1>
 <div class="colonne" style="margin-top:8px">
 <form id="f-ordine" novalidate>
 <fieldset><legend>I tuoi dati</legend>
@@ -61,6 +68,6 @@
 <div><b>Ci trovi anche su</b>Facebook “deb nuovo e usato”<br><a href="https://www.vinted.it/member/83916878" target="_blank" rel="noopener">Vinted: jjg95135</a></div>
 <small>© <span data-anno>2026</span> Negozio del Usato DEB · Anteprima realizzata da <a href="https://websardegna.xyz" target="_blank" rel="noopener">WebSardegna</a></small>
 </div></footer>
-<script src="app.js?v=4" defer></script>
+<script src="app.js?v=5" defer></script>
 </body>
 </html>

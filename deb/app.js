@@ -131,8 +131,101 @@ var home = function () {
   }).catch(function () { document.getElementById('arrivi').innerHTML = '<p class="vuoto">' + errRete + '</p>'; });
 };
 
+/* ---------- ricerca ---------- */
+var senzaAccenti = function (s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+};
+var cercaIn = function (dati, testo) {
+  var t = senzaAccenti(testo);
+  if (!t) return {cats: [], arts: []};
+  var parole = t.split(' ').filter(Boolean);
+  var punti = function (a, catNome) {
+    var s = senzaAccenti([a.titolo, a.descrizione, a.condizione, a.dettaglio, catNome].join(' '));
+    var p = 0;
+    parole.forEach(function (w) { if (s.indexOf(w) !== -1) p++; });
+    return p;
+  };
+  var nomeDi = function (id) { var c = dati.cats.filter(function (x) { return x.id === id; })[0]; return c ? c.nome : ''; };
+  var arts = dati.arts.filter(disponibile).map(function (a) { return {a: a, p: punti(a, nomeDi(a.categoria_id))}; })
+    .filter(function (x) { return x.p > 0; })
+    .sort(function (x, y) { return y.p - x.p || Number(x.a.prezzo) - Number(y.a.prezzo); })
+    .map(function (x) { return x.a; });
+  var cats = dati.cats.filter(function (c) {
+    var s = senzaAccenti(c.nome);
+    return parole.every(function (w) { return s.indexOf(w) !== -1; });
+  });
+  return {cats: cats, arts: arts};
+};
+var INDICE = null;
+var caricaIndice = function () {
+  if (INDICE) return Promise.resolve(INDICE);
+  return Promise.all([categorie(), articoli()]).then(function (r) { INDICE = {cats: r[0], arts: r[1]}; return INDICE; });
+};
+var avviaCerca = function () {
+  var form = document.getElementById('f-cerca');
+  var input = document.getElementById('q');
+  var box = document.getElementById('sug');
+  if (!form || !input || !box) return;
+  var timer = null;
+  var nascondi = function () { box.hidden = true; box.innerHTML = ''; };
+  var mostra = function (testo) {
+    if (!testo || testo.length < 2) return nascondi();
+    caricaIndice().then(function (dati) {
+      var r = cercaIn(dati, testo);
+      if (!r.arts.length && !r.cats.length) {
+        box.innerHTML = '<div class="vuoto-sug">Nessun risultato per «' + esc(testo) + '».</div>';
+        box.hidden = false; return;
+      }
+      var html = '';
+      if (r.cats.length) {
+        html += '<div class="tipo">Categorie</div>' + r.cats.slice(0, 3).map(function (c) {
+          return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">' + esc(c.nome) + '</a>';
+        }).join('');
+      }
+      if (r.arts.length) {
+        html += '<div class="tipo">Articoli</div>' + r.arts.slice(0, 5).map(function (a) {
+          var f = (a.foto && a.foto[0]) || '';
+          return '<a href="articolo.html?id=' + a.id + '">' + (f ? '<img src="' + esc(foto(f)) + '" alt="">' : '') +
+            '<span>' + esc(a.titolo) + '<br><b class="num">' + euro(a.prezzo) + '</b></span></a>';
+        }).join('');
+      }
+      box.innerHTML = html;
+      box.hidden = false;
+    }).catch(function () { nascondi(); });
+  };
+  input.addEventListener('input', function () {
+    clearTimeout(timer);
+    var v = input.value.trim();
+    timer = setTimeout(function () { mostra(v); }, 160);
+  });
+  input.addEventListener('focus', function () { if (input.value.trim().length >= 2) mostra(input.value.trim()); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Escape') nascondi(); });
+  document.addEventListener('click', function (e) { if (!form.contains(e.target)) nascondi(); });
+  form.addEventListener('submit', function () { nascondi(); });
+};
+
+/* ---------- contatore visite (una volta per sessione al giorno) ---------- */
+var contaVisita = function () {
+  try {
+    var k = 'deb-visita-' + new Date().toISOString().slice(0, 10);
+    if (sessionStorage.getItem(k)) return;
+    sessionStorage.setItem(k, '1');
+    api('rpc/deb_visita', {method: 'POST', body: {}}).catch(function () {});
+  } catch (e) {}
+};
+
+/* ---------- nome nel header ---------- */
+var segnaCliente = function () {
+  try {
+    var c = JSON.parse(localStorage.getItem('deb-cliente') || 'null');
+    var l = document.getElementById('link-conto');
+    if (c && c.nome && l) { l.textContent = String(c.nome).split(' ')[0]; l.setAttribute('aria-label', 'Il mio conto'); }
+  } catch (e) {}
+};
+
 var catalogo = function () {
   var slug = param('c');
+  var q = (param('q') || '').trim();
   Promise.all([categorie(), articoli()]).then(function (r) {
     var cats = r[0], arts = r[1];
     var cat = cats.filter(function (c) { return c.slug === slug; })[0];
@@ -140,15 +233,28 @@ var catalogo = function () {
     var lista = (cat ? arts.filter(function (a) { return ids.indexOf(a.categoria_id) !== -1; }) : arts).filter(disponibile);
     var titolo = cat ? cat.nome : 'Tutti gli articoli';
     var padre = padreDi(cats, cat);
+    var catTrovate = [];
+    if (q) {
+      var res = cercaIn({cats: cats, arts: arts}, q);
+      lista = res.arts;
+      catTrovate = res.cats;
+      cat = null; padre = null;
+      titolo = 'Risultati per «' + q + '»';
+    }
     document.title = titolo + ' · Negozio del Usato DEB';
     var conArticoli = function (c) { var f = famiglia(cats, c.id); return arts.some(function (a) { return disponibile(a) && f.indexOf(a.categoria_id) !== -1; }); };
     var top = radici(cats).filter(conArticoli);
     var sotto = cat ? figli(cats, (padre || cat).id).filter(conArticoli) : [];
-    var briciole = '<a href="./">Home</a> › ' + (padre ? '<a href="catalogo.html?c=' + encodeURIComponent(padre.slug) + '">' + esc(padre.nome) + '</a> › ' : '') + esc(titolo);
+    var briciole = '<a href="./">Home</a> › ' + (padre ? '<a href="catalogo.html?c=' + encodeURIComponent(padre.slug) + '">' + esc(padre.nome) + '</a> › ' : '') + (q ? 'Cerca' : esc(titolo));
     var nDisp = lista.filter(disponibile).length;
     app.innerHTML = '<div class="w"><div class="briciole">' + briciole + '</div>' +
       '<h1 class="tit-pag">' + esc(titolo) + '</h1>' +
-      '<div class="filtri"><nav aria-label="Reparti"><a href="catalogo.html"' + (!cat ? ' aria-current="page"' : '') + '>Tutti</a>' +
+      (q ? '<p class="mut" style="margin-top:-6px">' + nDisp + (nDisp === 1 ? ' articolo trovato' : ' articoli trovati') +
+        ' · <a href="catalogo.html">vedi tutti gli articoli</a></p>' : '') +
+      (catTrovate.length ? '<div class="sottofiltri" aria-label="Categorie che corrispondono">' + catTrovate.slice(0, 4).map(function (c) {
+        return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">' + esc(c.nome) + '</a>';
+      }).join('') + '</div>' : '') +
+      '<div class="filtri"><nav aria-label="Reparti"><a href="catalogo.html"' + (!cat && !q ? ' aria-current="page"' : '') + '>Tutti</a>' +
       top.map(function (c) {
         var attivo = cat && famiglia(cats, c.id).indexOf(cat.id) !== -1;
         return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"' + (attivo ? ' aria-current="page"' : '') + '>' + esc(c.nome) + '</a>';
@@ -158,7 +264,9 @@ var catalogo = function () {
         var attivo = cat.id === c.id;
         return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"' + (attivo ? ' aria-current="page"' : '') + '>' + esc(c.nome) + '</a>';
       }).join('') + '</div>' : '') +
-      (lista.length ? '<div class="griglia">' + lista.map(scheda).join('') + '</div>' : '<p class="vuoto">In questo reparto per ora non ci sono articoli. Torna a trovarci presto.</p>') + '</div>';
+      (lista.length ? '<div class="griglia">' + lista.map(scheda).join('') + '</div>' :
+        (q ? '<p class="vuoto">Nessun articolo per «' + esc(q) + '». Prova con una parola più semplice, oppure <a href="catalogo.html">guarda tutti gli articoli</a>.</p>' :
+          '<p class="vuoto">In questo reparto per ora non ci sono articoli. Torna a trovarci presto.</p>')) + '</div>';
   }).catch(function () { errore(errRete); });
 };
 
@@ -186,7 +294,7 @@ var articolo = function () {
       (a.dettaglio ? '<div><span>Dettagli</span><span>' + esc(a.dettaglio) + '</span></div>' : '') +
       '<div><span>Spedizione</span><span class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + ', gratis da ' + euro(IMPOSTAZIONI.soglia_gratis) + ' · 3–4 giorni lavorativi</span></div>' +
       '<div><span>Ritiro</span><span>In negozio ad Anela</span></div></div>' +
-      '<div class="azioni-art">' + (disp ? '<button type="button" class="b1" id="aggiungi">Aggiungi alla borsa</button>' : '<button type="button" class="b1" disabled>Venduto</button>') +
+      '<div class="azioni-art">' + (disp ? '<button type="button" class="b1" id="aggiungi">Aggiungi al carrello</button>' : '<button type="button" class="b1" disabled>Venduto</button>') +
       '<a class="b2" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Mi interessa: ' + a.titolo + ' (' + euro(a.prezzo) + ') — ' + location.href) + '">Chiedi su WhatsApp</a></div>' +
       '<div id="msg"></div></div></div>' +
       '<section class="sez" id="simili"></section></div>';
@@ -200,10 +308,10 @@ var articolo = function () {
     if (bt) bt.addEventListener('click', function () {
       var gia = borsa().filter(function (x) { return x.id === a.id; })[0];
       if (gia && gia.qty >= a.quantita) {
-        document.getElementById('msg').innerHTML = '<p class="avviso">È già nella tua borsa. <a href="borsa.html">Vai alla borsa</a></p>'; return;
+        document.getElementById('msg').innerHTML = '<p class="avviso">È già nel carrello. <a href="carrello.html">Vai al carrello</a></p>'; return;
       }
       aggiungi(a.id, 1);
-      document.getElementById('msg').innerHTML = '<p class="avviso ok">Aggiunto alla borsa. <a href="borsa.html">Vai alla borsa</a></p>';
+      document.getElementById('msg').innerHTML = '<p class="avviso ok">Aggiunto al carrello. <a href="carrello.html">Vai al carrello</a></p>';
     });
     articoli('&categoria_id=in.(' + famiglia(cats, a.categoria_id).join(',') + ')&id=neq.' + a.id + '&stato=eq.disponibile&limit=4').then(function (s) {
       if (!s.length) return;
@@ -242,7 +350,7 @@ var paginaBorsa = function () {
   Promise.all([caricaBorsa(), impostazioni()]).then(function (r) {
     var righe = r[0];
     if (!righe.length) {
-      app.innerHTML = '<div class="w"><h1 class="tit-pag" style="padding-top:22px">La tua borsa</h1><p class="vuoto">La borsa è vuota.</p><a class="b1" href="catalogo.html">Sfoglia gli articoli</a></div>';
+      app.innerHTML = '<div class="w"><h1 class="tit-pag" style="padding-top:22px">La tua borsa</h1><p class="vuoto">Il carrello è vuoto.</p><a class="b1" href="catalogo.html">Sfoglia gli articoli</a></div>';
       return;
     }
     var rs = riepilogo(righe, 'spedizione');
@@ -255,7 +363,7 @@ var paginaBorsa = function () {
           (disponibile(a) ? esc(a.condizione) : '<span style="color:var(--err)">Non più disponibile</span>') + (x.qty > 1 ? ' · ' + x.qty + ' pezzi' : '') + '</div>' +
           '<button type="button" class="link-btn" data-togli="' + a.id + '">Rimuovi</button></div><div class="num" style="font-weight:700">' + euro(Number(a.prezzo) * x.qty) + '</div></div>';
       }).join('') + '</div>' +
-      '<div class="riepilogo">' + (nonDisp.length ? '<p class="avviso err">Qualcuno ha appena acquistato ' + (nonDisp.length > 1 ? 'alcuni articoli' : 'un articolo') + ' della tua borsa: rimuovilo per continuare.</p>' : '') +
+      '<div class="riepilogo">' + (nonDisp.length ? '<p class="avviso err">Qualcuno ha appena acquistato ' + (nonDisp.length > 1 ? 'alcuni articoli' : 'un articolo') + ' del tuo carrello: rimuovilo per continuare.</p>' : '') +
       rs.html + '<div style="display:grid;gap:10px;margin-top:8px"><a class="b1' + (nonDisp.length ? '" aria-disabled="true" style="opacity:.55;pointer-events:none' : '') + '" href="ordine.html">Procedi all’ordine</a><a class="b2" href="catalogo.html">Continua a guardare</a></div>' +
       '<div class="fid"><div><span>Pagamento</span><span class="mut">Carta, Postepay, PayPal</span></div><div><span>Diritto di recesso</span><span class="mut">14 giorni</span></div><div><span>Domande?</span><a class="mut" href="https://wa.me/' + CFG.wa + '">WhatsApp 389 043 4162</a></div></div></div></div></div>';
     document.querySelectorAll('[data-togli]').forEach(function (b) {
@@ -270,7 +378,7 @@ var paginaBorsa = function () {
 var paginaOrdine = function () {
   Promise.all([caricaBorsa(), impostazioni()]).then(function (r) {
     var righe = r[0].filter(function (x) { return disponibile(x.a); });
-    if (!righe.length) { location.href = 'borsa.html'; return; }
+    if (!righe.length) { location.href = 'carrello.html'; return; }
     var form = document.getElementById('f-ordine');
     var box = document.getElementById('riep');
     var aggiorna = function () {
@@ -302,7 +410,7 @@ var paginaOrdine = function () {
       }).catch(function (err) {
         b.disabled = false; b.textContent = testo;
         var m = err.message || '';
-        var t = /non_disponibile:(.*)/.test(m) ? '“' + m.split('non_disponibile:')[1] + '” è appena stato venduto. Torna alla borsa e rimuovilo.' :
+        var t = /non_disponibile:(.*)/.test(m) ? '“' + m.split('non_disponibile:')[1] + '” è appena stato venduto. Torna al carrello e rimuovilo.' :
           /indirizzo/.test(m) ? 'Controlla indirizzo, CAP (5 cifre) e città.' :
           /dati mancanti/.test(m) ? 'Controlla nome e numero di telefono.' :
           /Failed to fetch|NetworkError/.test(m) ? 'Connessione assente: riprova tra poco.' : 'L’ordine non è partito: riprova o scrivici su WhatsApp.';
@@ -328,6 +436,9 @@ var paginaGrazie = function () {
 };
 
 aggiornaContatore();
-({home: home, catalogo: catalogo, articolo: articolo, borsa: paginaBorsa, ordine: paginaOrdine, grazie: paginaGrazie}[PAGINA] || function () {})();
+({home: home, catalogo: catalogo, articolo: articolo, carrello: paginaBorsa, borsa: paginaBorsa, ordine: paginaOrdine, grazie: paginaGrazie}[PAGINA] || function () {})();
+avviaCerca();
+segnaCliente();
+contaVisita();
 document.querySelectorAll('[data-anno]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
