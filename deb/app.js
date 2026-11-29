@@ -350,12 +350,12 @@ var paginaBorsa = function () {
   Promise.all([caricaBorsa(), impostazioni()]).then(function (r) {
     var righe = r[0];
     if (!righe.length) {
-      app.innerHTML = '<div class="w"><h1 class="tit-pag" style="padding-top:22px">La tua borsa</h1><p class="vuoto">Il carrello è vuoto.</p><a class="b1" href="catalogo.html">Sfoglia gli articoli</a></div>';
+      app.innerHTML = '<div class="w"><h1 class="tit-pag" style="padding-top:22px">Il tuo carrello</h1><p class="vuoto">Il carrello è vuoto.</p><a class="b1" href="catalogo.html">Sfoglia gli articoli</a></div>';
       return;
     }
     var rs = riepilogo(righe, 'spedizione');
     var nonDisp = righe.filter(function (x) { return !disponibile(x.a); });
-    app.innerHTML = '<div class="w"><h1 class="tit-pag" style="padding-top:22px">La tua borsa</h1><div class="colonne" style="margin-top:12px"><div style="border-top:1px solid var(--line)">' +
+    app.innerHTML = '<div class="w"><h1 class="tit-pag" style="padding-top:22px">Il tuo carrello</h1><div class="colonne" style="margin-top:12px"><div style="border-top:1px solid var(--line)">' +
       righe.map(function (x) {
         var a = x.a, f = (a.foto && a.foto[0]) || '';
         return '<div class="riga-borsa"><a class="ph" href="articolo.html?id=' + a.id + '">' + (f ? '<img src="' + esc(foto(f)) + '" alt="" width="168" height="168">' : '') + '</a>' +
