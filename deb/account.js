@@ -52,7 +52,7 @@ var renderConto = function () {
     '<div class="testa-sez" style="margin-bottom:6px"><h1>Il tuo conto</h1><button type="button" class="b2" id="b-esci" style="min-height:40px;padding:0 16px;font-size:14px">Esci</button></div>' +
     '<p class="mut">Ciao ' + esc(nome || 'cliente') + ' · ' + esc((PROFILO && PROFILO.email) || UTENTE.email || '') + '</p>' +
     '<section class="sez" id="vendi" style="padding-top:18px"><h2>Vendi un articolo</h2>' +
-    '<p class="mut" style="margin-top:6px;max-width:56ch">Mandaci le foto e i dati. Lo controlliamo e, se va bene, lo mettiamo online. Quando si vende ricevi il <b>30% del prezzo</b>.</p>' +
+    '<p class="mut" style="margin-top:6px;max-width:56ch">Mandaci le foto e i dati. Lo controlliamo e, se va bene, lo mettiamo online. Quando si vende ricevi il <b>70% del prezzo</b>.</p>' +
     '<form id="f-vendi" style="margin-top:14px">' +
     '<div class="campo"><label for="v-titolo">Cosa vendi</label><input id="v-titolo" required maxlength="90" placeholder="Es. Giacca di pelle taglia M"></div>' +
     '<div class="campo"><label for="v-cat">Categoria</label><select id="v-cat" required></select></div>' +
@@ -62,7 +62,7 @@ var renderConto = function () {
     '</select></div></div>' +
     '<div class="campo"><label for="v-desc">Descrizione</label><textarea id="v-desc" maxlength="600" placeholder="Marca, misure, difetti, accessori…"></textarea></div>' +
     '<div class="campo"><label for="v-foto">Foto (1–3)</label><input id="v-foto" type="file" accept="image/*" multiple required></div>' +
-    '<p class="mut" style="font-size:14px;margin-top:8px">Ricevi il 30% del prezzo di vendita. Il resto copre verifica, foto, pubblicazione e garanzia del negozio.</p>' +
+    '<p class="mut" style="font-size:14px;margin-top:8px">Ricevi il 70% del prezzo di vendita. Il restante 30% resta al negozio per verifica, foto, pubblicazione e garanzia.</p>' +
     '<button class="b1" id="b-vendi" type="submit" style="margin-top:14px">Manda per la verifica</button>' +
     '<p class="errore-campo" id="msg-vendi" role="alert"></p></form></section>' +
     '<section class="sez"><div class="testa-sez"><h2>I miei articoli</h2></div><div id="miei-articoli"><p class="caricamento">Caricamento…</p></div></section>' +
@@ -162,7 +162,7 @@ var caricaGuadagni = function () {
     var l = r.data || [];
     var tot = l.filter(function (x) { return x.stato === 'da_pagare'; }).reduce(function (s, x) { return s + Number(x.importo); }, 0);
     var pagati = l.filter(function (x) { return x.stato === 'pagato'; }).reduce(function (s, x) { return s + Number(x.importo); }, 0);
-    if (!l.length) { box.innerHTML = '<p class="vuoto">Quando vendi un articolo, qui vedi il tuo 30%.</p>'; return; }
+    if (!l.length) { box.innerHTML = '<p class="vuoto">Quando vendi un articolo, qui vedi il tuo 70%.</p>'; return; }
     box.innerHTML = '<div class="fatti"><div><b class="num">' + euro(tot) + '</b><span>Da ricevere</span></div><div><b class="num">' + euro(pagati) + '</b><span>Già pagati</span></div></div>' +
       l.map(function (x) {
         return '<div class="mio-art" style="grid-template-columns:1fr auto"><div><b>' + esc(x.titolo) + '</b><div class="mut">Ordine ' + esc(x.order_code) + ' · ' + x.percentuale + '% di ' + euro(x.prezzo_vendita) + '</div></div>' +

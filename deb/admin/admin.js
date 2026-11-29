@@ -451,7 +451,7 @@ var vendite = function () {
     var daPagare = payouts.filter(function (x) { return x.stato === 'da_pagare'; }).reduce(function (s, x) { return s + Number(x.importo); }, 0);
     $('#n-vendite').textContent = attesa.length || '';
     var c = $('#contenuto');
-    c.innerHTML = '<div class="testa-pan"><h1>Vendite clienti</h1><span class="mut" style="font-size:14px">Commissione negozio 70% · al cliente il 30%</span></div>' +
+    c.innerHTML = '<div class="testa-pan"><h1>Vendite clienti</h1><span class="mut" style="font-size:14px">Commissione negozio 30% · al cliente il 70%</span></div>' +
       '<p class="mut" style="margin-bottom:14px">Ogni articolo mandato da un cliente resta fermo finché non lo approvate. Solo dopo la verifica va online.</p>' +
       '<h2 style="font-size:19px;margin:18px 0 8px">Da verificare (' + attesa.length + ')</h2>' +
       (attesa.length ? attesa.map(schedaVendita).join('') : '<p class="vuoto">Nessuna richiesta in attesa.</p>') +
@@ -504,7 +504,7 @@ var schedaVendita = function (a) {
     (f ? '<img src="' + esc(urlFoto(f)) + '" alt="" style="width:88px;height:88px;border-radius:8px;object-fit:cover">' : '') +
     '<div style="font-size:15px"><b class="num">' + euro(a.prezzo) + '</b><div class="mut">' + esc(a.seller_nome || '') + ' · ' + esc(a.seller_email || '') + '</div>' +
     (a.descrizione ? '<div class="mut">' + esc(a.descrizione.slice(0, 220)) + '</div>' : '') +
-    '<div class="mut">Al cliente: <b>' + euro(Number(a.prezzo) * 0.30) + '</b> (30%)</div></div></div>' +
+    '<div class="mut">Al cliente: <b>' + euro(Number(a.prezzo) * 0.70) + '</b> (70%)</div></div></div>' +
     '<div class="azioni-o" style="margin-top:10px"><button type="button" class="btn-pic" data-approva="' + a.id + '">Approva e pubblica</button>' +
     '<button type="button" class="btn-pic pericolo" data-rifiuta="' + a.id + '">Rifiuta</button></div></article>';
 };
