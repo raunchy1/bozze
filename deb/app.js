@@ -492,7 +492,7 @@ var paginaConferma = function () {
       (o.stato === 'completato' ? '<p class="avviso ok" style="margin-top:18px">Grazie! Hai confermato la consegna' + (o.confermato_at ? ' il ' + new Date(o.confermato_at).toLocaleDateString('it-IT') : '') + '.</p>' :
         puo ? '<div style="display:grid;gap:10px;margin-top:20px"><button class="b1" type="button" id="b-ok">Ho ricevuto tutto, va bene</button>' +
           '<a class="b2" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Ho un problema con l’ordine ' + o.codice + ': ') + '">C’è un problema: scrivi a DEB</a></div>' +
-          '<p class="mut" style="margin-top:10px;font-size:14px">Confermando, il pagamento al venditore viene sbloccato. Fallo solo dopo aver ricevuto e provato gli articoli.</p>' :
+          (sped.length ? '<p class="mut" style="margin-top:10px;font-size:14px">Confermando, il pagamento al venditore viene sbloccato. Fallo solo dopo aver ricevuto e provato gli articoli.</p>' : '<p class="mut" style="margin-top:10px;font-size:14px">Confermando, l’ordine risulta consegnato.</p>') :
         o.stato === 'nuovo' ? '<p class="avviso" style="margin-top:18px">L’ordine non risulta ancora pagato. Se hai già pagato scrivici su WhatsApp.</p>' : '') +
       '<p style="margin-top:20px"><a href="./">Torna al negozio</a></p></div>';
     var b = document.getElementById('b-ok');
