@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/publicsans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body data-pagina="conto">
 <a class="salta" href="#app">Vai al contenuto</a>
@@ -45,6 +45,7 @@
 <div class="due"><div class="campo"><label for="r-nome">Nome</label><input id="r-nome" autocomplete="given-name" required></div>
 <div class="campo"><label for="r-cognome">Cognome</label><input id="r-cognome" autocomplete="family-name" required></div></div>
 <div class="campo"><label for="r-email">Email</label><input id="r-email" type="email" autocomplete="email" required></div>
+<div class="campo"><label for="r-tel">Telefono (WhatsApp)</label><input id="r-tel" type="tel" inputmode="tel" autocomplete="tel" required placeholder="Es. 333 123 4567"><p class="mut" style="font-size:13px">Ti scriviamo qui per i tuoi articoli e le tue vendite.</p></div>
 <div class="campo"><label for="r-pass">Password (min. 6 caratteri)</label><input id="r-pass" type="password" autocomplete="new-password" minlength="6" required></div>
 <button class="b1 pieno-larghezza" type="submit" style="margin-top:16px">Crea il conto</button>
 </form>
@@ -55,11 +56,11 @@
 </main>
 <footer class="piede" id="contatti"><div class="w">
 <div><b>Negozio del Usato DEB</b>Via Roma 12, Anela (SS)<br>Nuovo e usato · Aperti dal 2022<br>Spedizione in tutta Italia in 3–4 giorni lavorativi</div>
-<div><b>Contatti</b><a href="https://wa.me/393890434162">WhatsApp 389 043 4162</a><br><a href="tel:+393890434162">Chiama 389 043 4162</a></div>
+<div><b>Contatti</b><a href="https://wa.me/393890434162">WhatsApp 389 043 4162</a><br><a href="tel:+393890434162">Chiama 389 043 4162</a><br><a href="conferma.html">Hai ricevuto un ordine? Confermalo qui</a></div>
 <div><b>Ci trovi anche su</b><a href="https://www.instagram.com/deb_anela/" target="_blank" rel="noopener" data-ig>Instagram: @deb_anela</a><br>Facebook “deb nuovo e usato”<br><a href="https://www.vinted.it/member/83916878" target="_blank" rel="noopener">Vinted: jjg95135</a></div>
 <small>© <span data-anno>2026</span> Negozio del Usato DEB · Anteprima realizzata da <a href="https://websardegna.xyz" target="_blank" rel="noopener">WebSardegna</a></small>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" integrity="sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u" crossorigin="anonymous"></script>
-<script src="account.js?v=3" defer></script>
+<script src="account.js?v=4" defer></script>
 </body>
 </html>

@@ -272,3 +272,8 @@ legend{font-family:var(--h);font-weight:700;font-size:20px;margin-bottom:8px;pad
 .pubb-testo p{margin-top:4px;font-size:14px;color:var(--ink2)}
 .pubb-az{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px;font-weight:600}
 .pubb-az a{color:var(--verde2);text-decoration:underline;text-underline-offset:2px}
+
+/* chi vende */
+.art .chi{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:999px}
+.art .chi.negozio{background:var(--verde);color:var(--verde3)}
+.art .chi.privato{background:#FFF1C2;color:#5A4300}

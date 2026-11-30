@@ -78,7 +78,7 @@ var famiglia = function (cats, id) {
   giro(id); return out;
 };
 var padreDi = function (cats, c) { return c && c.parent_id ? cats.filter(function (x) { return x.id === c.parent_id; })[0] : null; };
-var CAMPI = 'id,titolo,descrizione,prezzo,condizione,dettaglio,foto,quantita,stato,categoria_id,ordine,created_at';
+var CAMPI = 'id,titolo,descrizione,prezzo,condizione,dettaglio,foto,quantita,stato,categoria_id,ordine,created_at,privato';
 var articoli = function (filtro) { return api('deb_products?select=' + CAMPI + (filtro || '') + '&order=stato.asc,created_at.desc,ordine.asc'); };
 var disponibile = function (a) { return a.stato === 'disponibile' && a.quantita > 0; };
 
@@ -107,7 +107,8 @@ var scheda = function (a) {
   return '<a class="art' + (esaurito ? ' esaurito' : '') + '" href="articolo.html?id=' + a.id + '">' +
     '<div class="ph">' + (f ? '<img src="' + esc(foto(f)) + '" alt="' + esc(a.titolo) + '" loading="lazy" decoding="async" width="600" height="600">' : '') +
     (esaurito ? '<span class="venduto">Venduto</span>' : '') + '</div>' +
-    '<div class="t">' + esc(a.titolo) + '</div><div class="p num">' + euro(a.prezzo) + '</div><div class="c">' + esc(a.condizione) + '</div></a>';
+    '<div class="t">' + esc(a.titolo) + '</div><div class="p num">' + euro(a.prezzo) + '</div><div class="c">' + esc(a.condizione) + '</div>' +
+    '<div class="chi ' + (a.privato ? 'privato' : 'negozio') + '">' + (a.privato ? 'Venduto da un privato' : 'Venduto da DEB') + '</div></a>';
 };
 var errore = function (msg) { app.innerHTML = '<div class="w"><p class="caricamento">' + esc(msg) + '</p></div>'; };
 var errRete = 'Non riusciamo a caricare gli articoli. Controllate la connessione e ricaricate la pagina.';
@@ -314,10 +315,12 @@ var articolo = function () {
       '<div class="info"><div class="mut" style="font-size:14px">' + (padre ? '<a href="catalogo.html?c=' + encodeURIComponent(padre.slug) + '">' + esc(padre.nome) + '</a> › ' : '') + (cat ? '<a href="catalogo.html?c=' + encodeURIComponent(cat.slug) + '">' + esc(cat.nome) + '</a>' : '') + '</div>' +
       '<h1>' + esc(a.titolo) + '</h1><div class="prezzo num">' + euro(a.prezzo) + '</div>' +
       '<p class="desc">' + esc(a.descrizione) + '</p>' +
-      '<div class="righe"><div><span>Condizione</span><span>' + esc(a.condizione) + '</span></div>' +
+      '<div class="righe"><div><span>Venduto da</span><span>' + (a.privato ? '<b>Un privato</b> · spedisce entro 1 giorno lavorativo dal pagamento' : '<b>Negozio DEB</b>') + '</span></div>' +
+      '<div><span>Condizione</span><span>' + esc(a.condizione) + '</span></div>' +
       (a.dettaglio ? '<div><span>Dettagli</span><span>' + esc(a.dettaglio) + '</span></div>' : '') +
       '<div><span>Spedizione</span><span class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + ', gratis se superi i ' + euro(IMPOSTAZIONI.soglia_gratis) + ' · 3–4 giorni lavorativi</span></div>' +
       '<div><span>Ritiro</span><span>In negozio ad Anela</span></div></div>' +
+      (a.privato ? '<p class="avviso" style="margin-top:14px;font-size:14px">Acquisto protetto da DEB: paghi al negozio e il venditore riceve i soldi solo dopo che hai ricevuto l’articolo e confermato che va tutto bene.</p>' : '') +
       '<div class="azioni-art">' + (disp ? '<button type="button" class="b1" id="aggiungi">Aggiungi al carrello</button>' : '<button type="button" class="b1" disabled>Venduto</button>') +
       '<a class="b2" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Mi interessa: ' + a.titolo + ' (' + euro(a.prezzo) + ') — ' + location.href) + '">Chiedi su WhatsApp</a></div>' +
       '<div id="msg"></div></div></div>' +
@@ -459,11 +462,57 @@ var paginaGrazie = function () {
     (indirizzo ? '<p style="margin-top:6px">Spedizione a: <b>' + esc(indirizzo) + '</b></p>' : '') +
     (pag ? '<p class="avviso" style="margin-top:16px">Il pagamento online ' + pag + ' è in attivazione su questo sito. Per ora completa l’ordine su WhatsApp: ti mandiamo noi il link per pagare.</p>' : '') +
     '<div style="display:grid;gap:10px;margin-top:20px;max-width:420px"><a class="b1" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(testoWa) + '">Conferma su WhatsApp</a><a class="b2" href="./">Torna al negozio</a></div>' +
-    '<p class="mut" style="margin-top:18px;font-size:15px">Conserva il codice ' + esc(o.codice) + ': ti serve se ci scrivi.</p></div>';
+    '<p class="mut" style="margin-top:18px;font-size:15px">Conserva il codice ' + esc(o.codice) + ': ti serve se ci scrivi.</p>' +
+    '<p class="avviso" style="margin-top:14px;max-width:560px">Quando ricevi il pacco, provalo e se va tutto bene <a href="conferma.html?c=' + encodeURIComponent(o.codice) + '">conferma qui la consegna</a> con il codice e il tuo numero di telefono.</p></div>';
 };
 
 aggiornaContatore();
-({home: home, catalogo: catalogo, articolo: articolo, carrello: paginaBorsa, borsa: paginaBorsa, ordine: paginaOrdine, grazie: paginaGrazie}[PAGINA] || function () {})();
+var STATO_ORD = {nuovo: 'In attesa di pagamento', pagato: 'Pagato, in preparazione', spedito: 'Spedito', completato: 'Ricevuto e confermato', annullato: 'Annullato'};
+var paginaConferma = function () {
+  var cod = (param('c') || '').toUpperCase();
+  var disegnaForm = function (err) {
+    app.innerHTML = '<div class="w conferma" style="max-width:560px"><h1 style="font-size:30px">Hai ricevuto il tuo ordine?</h1>' +
+      '<p style="margin-top:10px">Prova l’articolo: se va tutto bene conferma qui la consegna. Se c’è un problema scrivici su WhatsApp prima di confermare.</p>' +
+      '<form id="f-conf" style="margin-top:16px"><div class="campo"><label for="c-cod">Codice dell’ordine</label><input id="c-cod" required value="' + esc(cod) + '" autocapitalize="characters" placeholder="Es. DEB-4F2A9"></div>' +
+      '<div class="campo"><label for="c-tel">Il telefono usato nell’ordine</label><input id="c-tel" type="tel" inputmode="tel" required autocomplete="tel"></div>' +
+      '<button class="b1 pieno-larghezza" type="submit" style="margin-top:16px">Vedi l’ordine</button><p class="errore-campo" role="alert">' + esc(err || '') + '</p></form></div>';
+    document.getElementById('f-conf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      cerca(document.getElementById('c-cod').value.trim(), document.getElementById('c-tel').value.trim(), false);
+    });
+  };
+  var mostra = function (o, codice, tel) {
+    var puo = o.stato === 'pagato' || o.stato === 'spedito';
+    var sped = (o.spedizioni || []).filter(function (s) { return s.stato !== 'annullato'; });
+    app.innerHTML = '<div class="w conferma" style="max-width:620px"><div class="mut">Ordine</div><div class="codice">' + esc(o.codice) + '</div>' +
+      '<p style="margin-top:8px"><b>' + esc(STATO_ORD[o.stato] || o.stato) + '</b></p>' +
+      '<div class="righe">' + (o.articoli || []).map(function (a) { return '<div><span>' + esc(a.titolo) + (a.qty > 1 ? ' ×' + a.qty : '') + '</span><span class="num">' + euro(a.prezzo * a.qty) + '</span></div>'; }).join('') +
+      '<div style="font-weight:700"><span>Totale</span><span class="num">' + euro(o.totale) + '</span></div></div>' +
+      (sped.length ? '<p class="mut" style="margin-top:12px;font-size:14px">' + sped.map(function (s) { return esc(s.titolo) + ': ' + (s.stato === 'spedito' ? 'spedito dal venditore' + (s.tracking ? ' (tracking ' + esc(s.tracking) + ')' : '') : s.stato === 'da_spedire' ? 'il venditore lo spedisce a breve' : 'in attesa del pagamento'); }).join('<br>') + '</p>' : '') +
+      (o.stato === 'completato' ? '<p class="avviso ok" style="margin-top:18px">Grazie! Hai confermato la consegna' + (o.confermato_at ? ' il ' + new Date(o.confermato_at).toLocaleDateString('it-IT') : '') + '.</p>' :
+        puo ? '<div style="display:grid;gap:10px;margin-top:20px"><button class="b1" type="button" id="b-ok">Ho ricevuto tutto, va bene</button>' +
+          '<a class="b2" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Ho un problema con l’ordine ' + o.codice + ': ') + '">C’è un problema: scrivi a DEB</a></div>' +
+          '<p class="mut" style="margin-top:10px;font-size:14px">Confermando, il pagamento al venditore viene sbloccato. Fallo solo dopo aver ricevuto e provato gli articoli.</p>' :
+        o.stato === 'nuovo' ? '<p class="avviso" style="margin-top:18px">L’ordine non risulta ancora pagato. Se hai già pagato scrivici su WhatsApp.</p>' : '') +
+      '<p style="margin-top:20px"><a href="./">Torna al negozio</a></p></div>';
+    var b = document.getElementById('b-ok');
+    if (b) b.addEventListener('click', function () {
+      if (!confirm('Confermi di aver ricevuto gli articoli e che va tutto bene?')) return;
+      b.disabled = true; cerca(codice, tel, true);
+    });
+  };
+  var cerca = function (codice, tel, conferma) {
+    api('rpc/deb_ordine_cliente', {method: 'POST', body: {p_codice: codice, p_tel: tel, p_conferma: conferma}})
+      .then(function (o) { mostra(o, codice, tel); })
+      .catch(function (e) {
+        var m = String(e && e.message || '');
+        disegnaForm(/non_trovato/.test(m) ? 'Non troviamo l’ordine: controlla il codice e il numero di telefono.' : /non_pagato/.test(m) ? 'L’ordine non risulta ancora pagato.' : errRete);
+      });
+  };
+  disegnaForm('');
+};
+
+({home: home, catalogo: catalogo, articolo: articolo, carrello: paginaBorsa, borsa: paginaBorsa, ordine: paginaOrdine, grazie: paginaGrazie, conferma: paginaConferma}[PAGINA] || function () {})();
 avviaCerca();
 segnaCliente();
 contaVisita();

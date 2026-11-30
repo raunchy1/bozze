@@ -32,6 +32,10 @@ var errore = function (e) {
   return 'Qualcosa non ha funzionato: ' + m;
 };
 var ok = function (r) { if (r.error) throw r.error; return r.data; };
+var waNum = function (t) { var w = String(t || '').replace(/\D/g, '').replace(/^00/, ''); if (/^3\d{8,9}$/.test(w)) w = '39' + w; return w; };
+var linkConferma = function (cod) { return new URL('../conferma.html?c=' + encodeURIComponent(cod), location.href).href; };
+var dataBreve = function (d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('it-IT', {weekday: 'short', day: 'numeric', month: 'short'}) : ''; };
+var SPED = {attesa_pagamento: 'Aspetta il pagamento', da_spedire: 'Da spedire', spedito: 'Spedito', annullato: 'Annullato'};
 
 /* ---------- accesso ---------- */
 var entra = function () {
@@ -150,11 +154,17 @@ var bottoneNotifiche = function () {
   return '<button class="b1" type="button" id="b-notif" style="min-height:40px;padding:0 16px;font-size:14px">Attiva notifiche</button>';
 };
 var filtroOrd = 'aperti';
+var SPED_ORD = {};
 var ordini = function () {
   contaNuovi();
   var q = sb.from('deb_orders').select('*').order('created_at', {ascending: false}).limit(100);
   if (filtroOrd === 'aperti') q = q.in('stato', ['nuovo', 'pagato', 'spedito']);
   q.then(ok).then(function (lista) {
+    if (!lista.length) return [lista, []];
+    return sb.from('deb_seller_shipments').select('*').in('order_id', lista.map(function (o) { return o.id; })).then(ok).then(function (sp) { return [lista, sp]; });
+  }).then(function (rr) {
+    var lista = rr[0]; SPED_ORD = {};
+    rr[1].forEach(function (x) { (SPED_ORD[x.order_id] = SPED_ORD[x.order_id] || []).push(x); });
     var c = $('#contenuto');
     c.innerHTML = '<div class="testa-pan"><h1>Ordini</h1>' + bottoneNotifiche() + '</div><div class="filtro-ord">' +
       ['aperti', 'tutti'].map(function (f) { return '<button type="button" data-f="' + f + '" aria-pressed="' + (filtroOrd === f) + '">' + (f === 'aperti' ? 'Da gestire' : 'Tutti') + '</button>'; }).join('') + '</div>' +
@@ -193,9 +203,15 @@ var schedaOrdine = function (o) {
     '<div><span class="mut">Spedizione</span><span class="num">' + (Number(o.spedizione) ? euro(o.spedizione) : (o.consegna === 'ritiro' ? 'Ritiro' : 'Gratis')) + '</span></div>' +
     '<div style="font-weight:700"><span>Totale</span><span class="num">' + euro(o.totale) + '</span></div></div>' +
     '<div class="cli"><b>' + esc(o.nome) + '</b> · ' + esc(o.telefono) + (o.email ? ' · ' + esc(o.email) : '') + '<br>' + ind + '<br><span class="mut">Pagamento: ' + PAG[o.pagamento] + '</span>' +
-    (o.note ? '<br><span class="mut">Note: ' + esc(o.note) + '</span>' : '') + '</div>' +
+    (o.note ? '<br><span class="mut">Note: ' + esc(o.note) + '</span>' : '') +
+    (o.confermato_at ? '<br><b style="color:var(--ok)">Il cliente ha confermato la consegna il ' + new Date(o.confermato_at).toLocaleDateString('it-IT') + '</b>' : '') + '</div>' +
+    ((SPED_ORD[o.id] || []).length ? '<div class="cli" style="margin-top:8px"><b>Articoli di privati</b> · li spedisce il venditore entro 1 giorno lavorativo dal pagamento<br>' + SPED_ORD[o.id].map(function (x) {
+      var tardi = x.stato === 'da_spedire' && x.scadenza && x.scadenza < new Date().toISOString().slice(0, 10);
+      return esc(x.titolo) + ': <span' + (tardi ? ' style="color:var(--err);font-weight:700"' : '') + '>' + SPED[x.stato] + (x.stato === 'da_spedire' && x.scadenza ? ' entro ' + dataBreve(x.scadenza) : '') + (tardi ? ' (in ritardo)' : '') + '</span>' + (x.tracking ? ' · tracking ' + esc(x.tracking) : '');
+    }).join('<br>') + '</div>' : '') +
     '<div class="azioni-o"><a class="btn-pic" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Ciao ' + o.nome.split(' ')[0] + ', grazie per l’ordine ' + o.codice + ' su DEB!') + '">WhatsApp</a>' +
     '<a class="btn-pic" href="tel:' + esc(tel) + '">Chiama</a>' +
+    (o.stato === 'pagato' || o.stato === 'spedito' ? '<a class="btn-pic" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Ciao ' + o.nome.split(' ')[0] + '! Quando ricevi il tuo ordine ' + o.codice + ' di DEB, provalo e se va tutto bene confermalo qui (ti chiede il codice e questo numero di telefono): ' + linkConferma(o.codice)) + '">Link conferma al cliente</a>' : '') +
     (o.stato !== 'annullato' ? '<label class="sr-only" for="st-' + o.id + '">Stato</label><select id="st-' + o.id + '" data-stato="' + o.id + '">' + ['nuovo', 'pagato', 'spedito', 'completato'].map(function (s) { return '<option value="' + s + '"' + (s === o.stato ? ' selected' : '') + '>' + STATI[s] + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="btn-pic pericolo" data-annulla="' + o.id + '">Annulla ordine</button>' : '') + '</div></article>';
 };
@@ -559,12 +575,18 @@ var impostazioni = function () {
 
 /* ---------- vendite dei clienti ---------- */
 var VS = {in_attesa: 'Da verificare', pubblicato: 'Online', rifiutato: 'Rifiutato', venduto: 'Venduto'};
+var CLI = {}, ITEMS_V = [];
 var vendite = function () {
   Promise.all([
     sb.from('deb_seller_items').select('*').order('created_at', {ascending: false}).limit(200).then(ok),
-    sb.from('deb_payouts').select('*').order('created_at', {ascending: false}).limit(100).then(ok)
+    sb.from('deb_payouts').select('*').order('created_at', {ascending: false}).limit(100).then(ok),
+    sb.from('deb_customers').select('id,nome,cognome,telefono,email').then(ok),
+    sb.from('deb_seller_shipments').select('*').in('stato', ['attesa_pagamento', 'da_spedire', 'spedito']).order('created_at', {ascending: false}).limit(100).then(ok)
   ]).then(function (r) {
     var items = r[0], payouts = r[1];
+    CLI = {}; r[2].forEach(function (x) { CLI[x.id] = x; });
+    var sped = r[3].filter(function (x) { return x.stato !== 'spedito' || (Date.now() - new Date(x.spedito_at || x.created_at).getTime()) < 14 * 864e5; });
+    items.forEach(function (a) { if (!a.seller_tel && CLI[a.seller_id]) a.seller_tel = CLI[a.seller_id].telefono || ''; });
     var attesa = items.filter(function (x) { return x.stato === 'in_attesa'; });
     var altre = items.filter(function (x) { return x.stato !== 'in_attesa'; });
     var daPagare = payouts.filter(function (x) { return x.stato === 'da_pagare'; }).reduce(function (s, x) { return s + Number(x.importo); }, 0);
@@ -574,6 +596,16 @@ var vendite = function () {
       '<p class="mut" style="margin-bottom:14px">Ogni articolo mandato da un cliente resta fermo finché non lo approvate. Solo dopo la verifica va online.</p>' +
       '<h2 style="font-size:19px;margin:18px 0 8px">Da verificare (' + attesa.length + ')</h2>' +
       (attesa.length ? attesa.map(schedaVendita).join('') : '<p class="vuoto">Nessuna richiesta in attesa.</p>') +
+      '<h2 style="font-size:19px;margin:26px 0 8px">Spedizioni dei privati (' + sped.filter(function (x) { return x.stato === 'da_spedire'; }).length + ' da spedire)</h2>' +
+      '<p class="mut" style="margin-bottom:8px;font-size:14px">Quando segnate un ordine come “Pagato”, il venditore ha 1 giorno lavorativo per spedire. Il suo 70% si sblocca quando il cliente conferma la consegna.</p>' +
+      (sped.length ? sped.map(function (x) {
+        var v = CLI[x.seller_id] || {}, tardi = x.stato === 'da_spedire' && x.scadenza && x.scadenza < new Date().toISOString().slice(0, 10);
+        var wv = waNum(v.telefono);
+        return '<div class="riga-pag"><div><b>' + esc(x.titolo) + '</b><div class="mut">Ordine ' + esc(x.order_code) + ' · venditore ' + esc(((v.nome || '') + ' ' + (v.cognome || '')).trim() || v.email || '') + (v.telefono ? ' · ' + esc(v.telefono) : '') + '</div>' +
+          '<div style="font-size:14px' + (tardi ? ';color:var(--err);font-weight:700' : '') + '">' + SPED[x.stato] + (x.stato === 'da_spedire' && x.scadenza ? ' entro ' + dataBreve(x.scadenza) : '') + (tardi ? ' · IN RITARDO' : '') + (x.tracking ? ' · tracking ' + esc(x.tracking) : '') + '</div></div>' +
+          (wv && x.stato !== 'spedito' ? '<a class="btn-pic" target="_blank" rel="noopener" href="https://wa.me/' + wv + '?text=' + encodeURIComponent('Ciao ' + (v.nome || '') + '! Il tuo articolo “' + x.titolo + '” è stato venduto su DEB (ordine ' + x.order_code + ').' + (x.stato === 'da_spedire' ? ' Trovi l’indirizzo nel tuo conto su ' + new URL('../account.html', location.href).href + ' : va spedito entro ' + dataBreve(x.scadenza) + '. Poi premi “Ho spedito”.' : ' Ti avvisiamo appena il cliente paga.')) + '">WhatsApp</a>' : '') +
+          (x.stato === 'da_spedire' ? '<button type="button" class="btn-pic" data-sped-ok="' + x.id + '">Segna spedito</button>' : '') + '</div>';
+      }).join('') : '<p class="vuoto">Nessuna spedizione di privati in corso.</p>') +
       '<h2 style="font-size:19px;margin:26px 0 8px">Commissioni ai clienti · da pagare ' + euro(daPagare) + '</h2>' +
       (payouts.length ? payouts.map(function (p) {
         return '<div class="riga-pag"><div><b>' + esc(p.titolo) + '</b><div class="mut">' + esc(p.seller_email || '') + ' · ordine ' + esc(p.order_code) + ' · ' + p.percentuale + '% di ' + euro(p.prezzo_vendita) + '</div></div>' +
@@ -586,21 +618,39 @@ var vendite = function () {
           '<span class="mio-stato ' + a.stato + '">' + (VS[a.stato] || a.stato) + '</span></div>';
       }).join('') : '<p class="vuoto">Ancora nessun articolo pubblicato.</p>');
 
+    ITEMS_V = items;
+    var trova = function (id) { return items.filter(function (x) { return x.id === id; })[0] || {}; };
     $$('[data-approva]', c).forEach(function (b) {
       b.addEventListener('click', function () {
+        var a = trova(Number(b.getAttribute('data-approva'))), w = waNum(a.seller_tel);
+        if (w && confirm('Pubblicare l’articolo e avvisare ' + (a.seller_nome || 'il cliente') + ' su WhatsApp?')) {
+          window.open('https://wa.me/' + w + '?text=' + encodeURIComponent('Ciao ' + (a.seller_nome || '').split(' ')[0] + '! Il tuo articolo “' + a.titolo + '” è stato approvato ed è online su DEB a ' + euro(a.prezzo) + '. Quando si vende ti avvisiamo: lo spedisci entro 1 giorno lavorativo e ricevi il 70% dopo la conferma del cliente.'), '_blank', 'noopener');
+        }
         b.disabled = true;
-        sb.rpc('deb_pubblica_articolo_cliente', {item_id: Number(b.getAttribute('data-approva'))}).then(ok)
+        sb.rpc('deb_pubblica_articolo_cliente', {item_id: a.id}).then(ok)
           .then(function () { toast('Pubblicato nel negozio'); vendite(); })
           .catch(function (e) { toast(errore(e), true); b.disabled = false; });
       });
     });
     $$('[data-rifiuta]', c).forEach(function (b) {
       b.addEventListener('click', function () {
-        var motivo = prompt('Motivo del rifiuto (lo vede il cliente):', 'Foto non nitide o articolo non conforme');
+        var a = trova(Number(b.getAttribute('data-rifiuta'))), w = waNum(a.seller_tel);
+        var motivo = prompt('Motivo del rifiuto: ' + (w ? 'si apre WhatsApp con questo messaggio per il cliente.' : 'lo vede il cliente nel suo conto.'), 'Le foto non sono nitide: rifalle con più luce e rimanda l’articolo.');
         if (motivo === null) return;
+        if (w) window.open('https://wa.me/' + w + '?text=' + encodeURIComponent('Ciao ' + (a.seller_nome || '').split(' ')[0] + ', abbiamo controllato il tuo articolo “' + a.titolo + '” ma per ora non possiamo pubblicarlo. Motivo: ' + motivo), '_blank', 'noopener');
         b.disabled = true;
-        sb.rpc('deb_rifiuta_articolo_cliente', {item_id: Number(b.getAttribute('data-rifiuta')), motivo: motivo}).then(ok)
-          .then(function () { toast('Richiesta rifiutata'); vendite(); })
+        sb.rpc('deb_rifiuta_articolo_cliente', {item_id: a.id, motivo: motivo}).then(ok)
+          .then(function () { toast('Richiesta rifiutata' + (w ? ': mandate il messaggio su WhatsApp' : '')); vendite(); })
+          .catch(function (e) { toast(errore(e), true); b.disabled = false; });
+      });
+    });
+    $$('[data-sped-ok]', c).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var trk = prompt('Numero di tracking (facoltativo):', '');
+        if (trk === null) return;
+        b.disabled = true;
+        sb.rpc('deb_segna_spedito', {sid: Number(b.getAttribute('data-sped-ok')), trk: trk}).then(ok)
+          .then(function () { toast('Segnato come spedito'); vendite(); })
           .catch(function (e) { toast(errore(e), true); b.disabled = false; });
       });
     });
@@ -617,12 +667,15 @@ var vendite = function () {
 };
 var schedaVendita = function (a) {
   var f = (a.foto || [])[0] || '';
+  var altre = (a.foto || []).slice(1);
   return '<article class="ord nuovo"><div class="top"><div><b>' + esc(a.titolo) + '</b> <span class="mio-stato in_attesa">Da verificare</span></div>' +
     '<span class="data">' + new Date(a.created_at).toLocaleDateString('it-IT', {day: 'numeric', month: 'short'}) + '</span></div>' +
     '<div style="display:flex;gap:12px;margin-top:10px;align-items:flex-start">' +
     (f ? '<img src="' + esc(urlFoto(f)) + '" alt="" style="width:88px;height:88px;border-radius:8px;object-fit:cover">' : '') +
-    '<div style="font-size:15px"><b class="num">' + euro(a.prezzo) + '</b><div class="mut">' + esc(a.seller_nome || '') + ' · ' + esc(a.seller_email || '') + '</div>' +
-    (a.descrizione ? '<div class="mut">' + esc(a.descrizione.slice(0, 220)) + '</div>' : '') +
+    '<div style="font-size:15px"><b class="num">' + euro(a.prezzo) + '</b> · ' + esc(a.condizione || '') + (a.dettaglio ? ' · ' + esc(a.dettaglio) : '') +
+    '<div class="mut">' + esc(a.seller_nome || '') + ' · ' + esc(a.seller_email || '') + (a.seller_tel ? ' · ' + esc(a.seller_tel) : ' · <span style="color:var(--err)">senza telefono</span>') + '</div>' +
+    (a.descrizione ? '<div class="mut" style="white-space:pre-line">' + esc(a.descrizione) + '</div>' : '') +
+    (altre.length ? '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">' + altre.map(function (x) { return '<a href="' + esc(urlFoto(x)) + '" target="_blank" rel="noopener"><img src="' + esc(urlFoto(x)) + '" alt="" style="width:52px;height:52px;border-radius:6px;object-fit:cover"></a>'; }).join('') + '</div>' : '') +
     '<div class="mut">Al cliente: <b>' + euro(Number(a.prezzo) * 0.70) + '</b> (70%)</div></div></div>' +
     '<div class="azioni-o" style="margin-top:10px"><button type="button" class="btn-pic" data-approva="' + a.id + '">Approva e pubblica</button>' +
     '<button type="button" class="btn-pic pericolo" data-rifiuta="' + a.id + '">Rifiuta</button></div></article>';
