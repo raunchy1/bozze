@@ -132,7 +132,7 @@ var caricaCat = function () { return sb.from('deb_categories').select('*').order
 var apri = function (s) {
   $$('.schede button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-scheda') === s); });
   $('#contenuto').innerHTML = '<p class="caricamento">Caricamento…</p>';
-  ({ordini: ordini, vendite: vendite, clienti: clienti, articoli: articoliLista, categorie: categorie, impostazioni: impostazioni})[s]();
+  ({ordini: ordini, vendite: vendite, clienti: clienti, articoli: articoliLista, categorie: categorie, pubblicita: pubblicita, impostazioni: impostazioni})[s]();
   aggiornaRiepilogo();
 };
 $$('.schede button').forEach(function (b) { b.addEventListener('click', function () { apri(b.getAttribute('data-scheda')); }); });
@@ -387,6 +387,105 @@ var categorie = function () {
 };
 var radiciCat = function () { return CATS.filter(function (x) { return !x.parent_id; }).sort(function (a, b) { return a.ordine - b.ordine; }); };
 
+/* ---------- pubblicità: spazi a pagamento per altre attività ---------- */
+var ADS = [];
+var oggiISO = function () { return new Date().toISOString().slice(0, 10); };
+var statoAd = function (x) {
+  if (!x.attivo) return 'Spento';
+  if (x.fino_al && x.fino_al < oggiISO()) return 'Scaduto il ' + x.fino_al.split('-').reverse().join('/');
+  return 'Sul sito' + (x.fino_al ? ' fino al ' + x.fino_al.split('-').reverse().join('/') : '');
+};
+var pubblicita = function () {
+  sb.from('deb_ads').select('*').order('ordine').order('id').then(ok).then(function (r) {
+    ADS = r;
+    var c = $('#contenuto');
+    var attivi = ADS.filter(function (x) { return statoAd(x).indexOf('Sul sito') === 0; }).length;
+    c.innerHTML = '<div class="testa-pan"><h1>Pubblicità <span class="mut num" style="font-size:18px">' + attivi + ' sul sito</span></h1><button class="b1" type="button" id="b-nuova-ad">+ Nuova pubblicità</button></div>' +
+      '<p class="mut" style="margin-bottom:10px">Gli spazi per le attività che vi pagano per farsi vedere. Compaiono in home nella fascia “Pubblicità”, nell’ordine di questa lista. Spegneteli quando il periodo pagato finisce, oppure mettete la data di fine: dopo quel giorno spariscono da soli.</p>' +
+      '<div class="lista-art">' + (ADS.length ? ADS.map(function (x, i) {
+        return '<div class="riga-wrap"><div class="riga-art" role="button" tabindex="0" data-ad="' + x.id + '"><span class="ph">' + (x.foto ? '<img src="' + esc(urlFoto(x.foto)) + '" alt="" loading="lazy">' : '') + '</span>' +
+          '<span><span class="t">' + esc(x.nome || '(senza nome)') + '</span><br><span class="s">' + esc(statoAd(x)) + '</span></span>' +
+          '<span class="ctr-ad"><button type="button" class="btn-pic" data-su="' + i + '" aria-label="Sposta su"' + (i === 0 ? ' disabled' : '') + '>↑</button><button type="button" class="btn-pic" data-giu="' + i + '" aria-label="Sposta giù"' + (i === ADS.length - 1 ? ' disabled' : '') + '>↓</button></span></div>' +
+          '<button type="button" class="btn-pic' + (x.attivo ? '' : ' pubblica') + '" data-onoff="' + x.id + '">' + (x.attivo ? 'Spegni' : 'Accendi') + '</button></div>';
+      }).join('') : '<p class="vuoto" style="padding:18px 0">Nessuna pubblicità per ora. Premete “+ Nuova pubblicità” per aggiungere la prima.</p>') + '</div>';
+    $('#b-nuova-ad').addEventListener('click', function () { moduloAd(null); });
+    $$('[data-ad]', c).forEach(function (b) {
+      var apriAd = function (e) { if (e.target.closest('[data-su],[data-giu]')) return; moduloAd(ADS.filter(function (x) { return x.id === Number(b.getAttribute('data-ad')); })[0]); };
+      b.addEventListener('click', apriAd);
+      b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apriAd(e); } });
+    });
+    var scambia = function (i, j) {
+      var a = ADS[i], b = ADS[j]; if (!a || !b) return;
+      Promise.all([sb.from('deb_ads').update({ordine: j}).eq('id', a.id), sb.from('deb_ads').update({ordine: i}).eq('id', b.id)])
+        .then(function (rr) { rr.forEach(ok); ADS.forEach(function (x, k) { if (x !== a && x !== b && x.ordine !== k) sb.from('deb_ads').update({ordine: k}).eq('id', x.id).then(function () {}); }); pubblicita(); })
+        .catch(function (e) { toast(errore(e), true); });
+    };
+    $$('[data-su]', c).forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); var i = Number(b.getAttribute('data-su')); scambia(i, i - 1); }); });
+    $$('[data-giu]', c).forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); var i = Number(b.getAttribute('data-giu')); scambia(i, i + 1); }); });
+    $$('[data-onoff]', c).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var x = ADS.filter(function (y) { return y.id === Number(b.getAttribute('data-onoff')); })[0];
+        if (!x.attivo && !x.nome) { toast('Prima scrivete il nome dell’attività.', true); moduloAd(x); return; }
+        b.disabled = true;
+        sb.from('deb_ads').update({attivo: !x.attivo}).eq('id', x.id).then(ok)
+          .then(function () { toast(x.attivo ? 'Pubblicità spenta: non si vede più sul sito' : 'Pubblicità accesa: ora si vede in home'); pubblicita(); })
+          .catch(function (e) { b.disabled = false; toast(errore(e), true); });
+      });
+    });
+  }).catch(function (e) { $('#contenuto').innerHTML = '<p class="avviso err">' + esc(errore(e)) + '</p>'; });
+};
+var moduloAd = function (a) {
+  var nuovo = !a;
+  a = a || {nome: '', testo: '', foto: '', link: '', telefono: '', attivo: true, fino_al: null};
+  var foto = a.foto || '';
+  var c = $('#contenuto');
+  c.innerHTML = '<div class="testa-pan"><button type="button" class="link-btn" id="b-indietro-ad">← Tutte le pubblicità</button></div>' +
+    '<form class="modulo" id="f-ad" novalidate><h1 style="font-size:26px">' + (nuovo ? 'Nuova pubblicità' : 'Modifica pubblicità') + '</h1>' +
+    '<div class="campo"><label>Foto o logo dell’attività</label><div class="foto-ed" id="foto-ad"></div></div>' +
+    '<div class="campo"><label for="ad-nome">Nome dell’attività</label><input id="ad-nome" required maxlength="80" value="' + esc(a.nome) + '" placeholder="Es. Pizzeria Da Mario"></div>' +
+    '<div class="campo"><label for="ad-testo">Testo breve <span class="mut" style="font-weight:400">(facoltativo)</span></label><textarea id="ad-testo" maxlength="220" style="min-height:90px" placeholder="Es. Pizza al forno a legna a Bono. Sconto del 10% per chi viene da DEB.">' + esc(a.testo) + '</textarea><p class="consiglio">Massimo un paio di frasi: cosa fanno e dove sono.</p></div>' +
+    '<div class="campo"><label for="ad-link">Link <span class="mut" style="font-weight:400">(sito, Instagram o Facebook, facoltativo)</span></label><input id="ad-link" inputmode="url" maxlength="300" value="' + esc(a.link) + '" placeholder="Es. instagram.com/pizzeriadamario"></div>' +
+    '<div class="campo"><label for="ad-tel">Telefono o WhatsApp <span class="mut" style="font-weight:400">(facoltativo)</span></label><input id="ad-tel" inputmode="tel" maxlength="30" value="' + esc(a.telefono) + '" placeholder="Es. 333 123 4567"></div>' +
+    '<div class="due"><div class="campo"><label for="ad-fine">Sul sito fino al <span class="mut" style="font-weight:400">(facoltativo)</span></label><input id="ad-fine" type="date" value="' + esc(a.fino_al || '') + '"><p class="consiglio">Dopo questa data sparisce da solo. Vuoto = finché non lo spegnete.</p></div>' +
+    '<div class="campo"><label for="ad-attivo">Sul sito</label><select id="ad-attivo"><option value="1"' + (a.attivo ? ' selected' : '') + '>Acceso</option><option value="0"' + (a.attivo ? '' : ' selected') + '>Spento</option></select></div></div>' +
+    '<div class="salva-barra"><button class="b1" type="submit" id="b-salva-ad">' + (nuovo ? 'Salva pubblicità' : 'Salva modifiche') + '</button>' +
+    (nuovo ? '' : '<button class="btn-pic pericolo" type="button" id="b-elimina-ad">Elimina</button>') + '</div></form>';
+  var disegna = function () {
+    $('#foto-ad').innerHTML = (foto ? '<figure><img src="' + esc(urlFoto(foto)) + '" alt=""><div class="ctr"><button type="button" id="b-togli-ad" aria-label="Togli foto">✕</button></div></figure>' : '') +
+      (foto ? '' : '<label class="aggiungi-foto">+ Aggiungi foto<input type="file" accept="image/*" id="in-foto-ad"></label>');
+    var t = $('#b-togli-ad'); if (t) t.addEventListener('click', function () { foto = ''; disegna(); });
+    var inp = $('#in-foto-ad');
+    if (inp) inp.addEventListener('change', function () {
+      if (!inp.files[0]) return;
+      toast('Caricamento della foto…');
+      carica(inp.files[0]).then(function (u) { foto = u; disegna(); toast('Foto caricata'); }).catch(function (e) { toast(errore(e), true); });
+    });
+  };
+  disegna();
+  $('#b-indietro-ad').addEventListener('click', pubblicita);
+  $('#f-ad').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nome = $('#ad-nome').value.trim();
+    if (!nome) { toast('Scrivete il nome dell’attività.', true); $('#ad-nome').focus(); return; }
+    var link = $('#ad-link').value.trim();
+    if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link.replace(/^\/+/, '');
+    if (link && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link)) { toast('Il link non sembra giusto: es. instagram.com/nome o www.sito.it', true); $('#ad-link').focus(); return; }
+    var tel = $('#ad-tel').value.trim();
+    if (tel && tel.replace(/\D/g, '').length < 6) { toast('Il numero di telefono non sembra completo.', true); $('#ad-tel').focus(); return; }
+    var dati = {nome: nome, testo: $('#ad-testo').value.trim(), foto: foto, link: link, telefono: tel, attivo: $('#ad-attivo').value === '1', fino_al: $('#ad-fine').value || null};
+    if (nuovo) dati.ordine = ADS.length;
+    var b = $('#b-salva-ad'); b.disabled = true;
+    (nuovo ? sb.from('deb_ads').insert(dati) : sb.from('deb_ads').update(dati).eq('id', a.id)).then(ok)
+      .then(function () { toast(dati.attivo ? 'Salvata: si vede già in home' : 'Salvata (spenta, non si vede sul sito)'); pubblicita(); })
+      .catch(function (err) { b.disabled = false; toast(errore(err), true); });
+  });
+  var bel = $('#b-elimina-ad');
+  if (bel) bel.addEventListener('click', function () {
+    if (!confirm('Eliminare la pubblicità di “' + a.nome + '”? Se volete solo toglierla per un po’, meglio “Spegni”.')) return;
+    sb.from('deb_ads').delete().eq('id', a.id).then(ok).then(function () { toast('Pubblicità eliminata'); pubblicita(); }).catch(function (err) { toast(errore(err), true); });
+  });
+};
+
 /* ---------- negozio: mappa, contatti, spedizione, accesso ---------- */
 var impostazioni = function () {
   Promise.all([sb.from('deb_settings').select('*').then(ok), sb.auth.getUser().then(function (r) { return (r && r.data && r.data.user) || null; }).catch(function () { return null; })]).then(function (rr) {
@@ -405,6 +504,7 @@ var impostazioni = function () {
       '<p class="consiglio">Il costo vale per ordine. Il ritiro in negozio è sempre gratis.</p>' +
       '<h2 class="tit-sezione">Contatti</h2>' +
       '<div class="campo"><label for="i-wa">Numero WhatsApp per gli ordini</label><input id="i-wa" inputmode="tel" value="' + esc(v.whatsapp) + '"></div>' +
+      '<div class="campo"><label for="i-ig">Instagram del negozio <span class="mut" style="font-weight:400">(nome senza @)</span></label><input id="i-ig" maxlength="60" value="' + esc(v.instagram || '') + '" placeholder="deb_anela"><p class="consiglio">Compare in fondo a tutte le pagine del sito. Vuoto = non compare.</p></div>' +
       '<div class="salva-barra"><button class="b1" type="submit" id="b-salva-imp">Salva</button></div></form>' +
       '<h2 class="tit-sezione">Accesso al pannello</h2>' +
       '<form class="modulo" id="f-pw"><p class="consiglio" style="margin-bottom:12px">Utente: <b>' + esc(utente && utente.email ? utente.email.split('@')[0] : 'deb') + '</b>. Qui cambi la password: dalla prossima volta entri con quella nuova.</p>' +
@@ -435,7 +535,8 @@ var impostazioni = function () {
         {key: 'mappa_zoom', value: String($('#i-zoom').value)},
         {key: 'spedizione_costo', value: String(costo)},
         {key: 'soglia_gratis', value: String(soglia)},
-        {key: 'whatsapp', value: wa}
+        {key: 'whatsapp', value: wa},
+        {key: 'instagram', value: ($('#i-ig').value.trim().match(/instagram\.com\/([^\/?#\s]+)/i) || [null, $('#i-ig').value.trim()])[1].replace(/^@+/, '').replace(/\/+$/, '')}
       ]).then(ok).then(function () {
         toast('Salvato: mappa, indirizzo e contatti sono già aggiornati sul sito');
       }).catch(function (e2) { toast(errore(e2), true); }).then(function () { b.disabled = false; });

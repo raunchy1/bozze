@@ -76,3 +76,7 @@
 .riep b{font-size:20px;font-family:var(--h)}
 .riep .riep-freccia{margin-left:auto;font-weight:600;color:var(--verde2)}
 .riep:hover{border-color:var(--ink)}
+
+/* pubblicità */
+.riga-art .ctr-ad{display:flex;gap:6px}
+.riga-art .ctr-ad .btn-pic{min-width:38px;padding:0 8px}

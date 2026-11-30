@@ -258,3 +258,17 @@ legend{font-family:var(--h);font-weight:700;font-size:20px;margin-bottom:8px;pad
 .mio-art{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .mio-art img{width:64px;height:64px;border-radius:8px;object-fit:cover}
 .mio-art .mut{font-size:14px}
+
+/* pubblicità in home */
+.pubb .testa-sez .mut{font-size:14px}
+.pubb-griglia{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:640px){.pubb-griglia{grid-template-columns:1fr 1fr}}
+@media (min-width:1000px){.pubb-griglia{grid-template-columns:repeat(3,1fr)}}
+.pubb-card{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.pubb-card:not(:has(.pubb-foto)){grid-template-columns:1fr}
+.pubb-foto{width:96px;height:96px;border-radius:6px;overflow:hidden;background:var(--soft)}
+.pubb-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.pubb-testo b{font-family:var(--h);font-size:18px;display:block;line-height:1.2}
+.pubb-testo p{margin-top:4px;font-size:14px;color:var(--ink2)}
+.pubb-az{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px;font-weight:600}
+.pubb-az a{color:var(--verde2);text-decoration:underline;text-underline-offset:2px}

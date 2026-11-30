@@ -36,10 +36,15 @@ var api = function (path, opz) {
   });
 };
 var IMPOSTAZIONI = {spedizione_costo: 7, soglia_gratis: 50, mappa_zoom: 15};
-var TESTI = {indirizzo: 'Via Roma 12, Anela (SS)', mappa: 'Via Roma 12, Anela (SS)', orari: ''};
+var TESTI = {indirizzo: 'Via Roma 12, Anela (SS)', mappa: 'Via Roma 12, Anela (SS)', orari: '', instagram: 'deb_anela'};
 var applicaTesti = function () {
   var ind = TESTI.indirizzo || 'Via Roma 12, Anela (SS)';
   document.querySelectorAll('[data-indirizzo]').forEach(function (el) { el.textContent = ind; });
+  var ig = String(TESTI.instagram || '').trim().replace(/^@+/, '');
+  document.querySelectorAll('[data-ig]').forEach(function (a) {
+    if (!ig) { a.hidden = true; if (a.nextSibling && a.nextSibling.nodeName === 'BR') a.nextSibling.remove(); return; }
+    a.href = 'https://www.instagram.com/' + encodeURIComponent(ig) + '/'; a.textContent = 'Instagram: @' + ig;
+  });
   var q = TESTI.mappa || ind;
   var link = document.getElementById('link-indicazioni');
   if (link) link.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q);
@@ -121,8 +126,30 @@ var home = function () {
       '<div><b class="num">3–4 giorni</b><span>Consegna in Italia</span></div>' +
       '<div><b>Anela</b><span>Ritiro in negozio</span></div>';
     document.getElementById('arrivi').innerHTML = disp.slice(0, 4).map(scheda).join('');
+    pubblicita();
     document.getElementById('n-articoli').textContent = disp.length + ' articoli disponibili';
   }).catch(function () { document.getElementById('arrivi').innerHTML = '<p class="vuoto">' + errRete + '</p>'; });
+};
+
+/* ---------- pubblicità (spazi a pagamento gestiti dal pannello) ---------- */
+var linkSicuro = function (u) { u = String(u || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
+var pubblicita = function () {
+  var box = document.getElementById('pubb'); if (!box) return;
+  api('deb_ads?select=id,nome,testo,foto,link,telefono&order=ordine.asc,id.asc').then(function (r) {
+    r = (r || []).filter(function (x) { return x.nome; });
+    if (!r.length) return;
+    box.innerHTML = r.map(function (x) {
+      var link = linkSicuro(x.link), tel = String(x.telefono || '').replace(/[^\d+]/g, '');
+      var f = linkSicuro(x.foto);
+      var dom = link ? link.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') : '';
+      return '<article class="pubb-card">' +
+        (f ? '<div class="pubb-foto"><img src="' + esc(f) + '" alt="' + esc(x.nome) + '" loading="lazy"></div>' : '') +
+        '<div class="pubb-testo"><b>' + esc(x.nome) + '</b>' + (x.testo ? '<p>' + esc(x.testo) + '</p>' : '') +
+        '<div class="pubb-az">' + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener sponsored">' + esc(/instagram\.com/i.test(link) ? 'Instagram' : /facebook\.com/i.test(link) ? 'Facebook' : (dom.length > 28 ? 'Visita il sito' : dom)) + '</a>' : '') +
+        (tel ? '<a href="tel:' + esc(tel) + '">Chiama ' + esc(x.telefono) + '</a>' : '') + '</div></div></article>';
+    }).join('');
+    document.getElementById('pubblicita').hidden = false;
+  }).catch(function () {});
 };
 
 /* ---------- ricerca ---------- */
