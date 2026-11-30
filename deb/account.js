@@ -190,8 +190,8 @@ var caricaSpedizioni = function () {
         '<div class="mut">Ordine ' + esc(s.order_code) + '</div><div style="margin-top:6px;font-size:15px">' + dove + '</div>' +
         (s.stato === 'da_spedire' ? '<div style="margin-top:6px;font-size:14px;' + (ritardo ? 'color:var(--err);font-weight:700' : '') + '">' + (ritardo ? 'In ritardo: andava spedito entro ' : (ritiro ? 'Da portare in negozio entro ' : 'Da spedire entro ')) + esc(dataIt(s.scadenza)) + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input data-trk="' + s.id + '" placeholder="Numero di tracking (facoltativo)" maxlength="120" style="min-height:42px;border:1.5px solid var(--line);border-radius:var(--r);padding:0 10px;font:inherit;flex:1;min-width:180px"><button type="button" class="b1" data-sped="' + s.id + '" style="min-height:42px">' + (ritiro ? 'L’ho portato in negozio' : 'Ho spedito') + '</button></div>' :
-          '<div class="mut" style="margin-top:6px;font-size:14px">' + (ritiro ? 'Consegnato in negozio' : 'Spedito') + (s.tracking ? ' · tracking ' + esc(s.tracking) : '') + ' · aspettiamo la conferma del cliente</div>') +
-        '</div><span class="mio-stato ' + (s.stato === 'spedito' ? 'pubblicato' : 'in_attesa') + '">' + (s.stato === 'spedito' ? 'Spedito' : 'Da spedire') + '</span></div>';
+          '<div class="mut" style="margin-top:6px;font-size:14px">' + (ritiro ? 'Consegnato in negozio' : 'Spedito') + (s.tracking ? ' · tracking ' + esc(s.tracking) : '') + (s.ordine_stato === 'completato' ? ' · <b style="color:var(--ok)">il cliente ha confermato: il tuo 70% è qui sotto</b>' : ' · aspettiamo la conferma del cliente') + '</div>') +
+        '</div><span class="mio-stato ' + (s.stato === 'spedito' ? 'pubblicato' : 'in_attesa') + '">' + (s.ordine_stato === 'completato' ? 'Confermato' : s.stato === 'spedito' ? 'Spedito' : 'Da spedire') + '</span></div>';
     }).join('');
     $$('[data-sped]', box).forEach(function (b) {
       b.addEventListener('click', function () {
