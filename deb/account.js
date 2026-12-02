@@ -60,7 +60,7 @@ var renderConto = function () {
     '<form id="f-vendi" style="margin-top:14px">' +
     '<div class="campo"><label for="v-titolo">Cosa vendi</label><input id="v-titolo" required maxlength="90" placeholder="Es. Giacca di pelle taglia M"></div>' +
     '<div class="campo"><label for="v-cat">Categoria</label><select id="v-cat" required></select></div>' +
-    '<div class="due"><div class="campo"><label for="v-prezzo">Prezzo (€)</label><input id="v-prezzo" type="number" min="1" step="0.01" required inputmode="decimal"></div>' +
+    '<div class="due"><div class="campo"><label for="v-prezzo">Prezzo (€) <span class="mut" style="font-weight:400">minimo 10 €</span></label><input id="v-prezzo" type="number" min="10" step="0.01" required inputmode="decimal" placeholder="Almeno 10"></div>' +
     '<div class="campo"><label for="v-cond">Condizione</label><select id="v-cond">' +
     ['Nuovo con etichetta', 'Come nuovo', 'Ottime condizioni', 'Buone condizioni', 'Usato, con segni di usura', 'Da collezione, non testato'].map(function (c) { return '<option>' + c + '</option>'; }).join('') +
     '</select></div></div>' +
@@ -114,7 +114,7 @@ var invia = function (e) {
   out.textContent = '';
   if (!PROFILO || !telValido(PROFILO.telefono)) { out.textContent = 'Prima aggiungi il tuo numero di telefono qui sopra.'; var pt = $('#p-tel'); if (pt) pt.focus(); return; }
   if (titolo.length < 4) { out.textContent = 'Scrivi almeno 4 caratteri nel titolo.'; return; }
-  if (!prezzo || prezzo < 1) { out.textContent = 'Il prezzo deve essere almeno 1 €.'; return; }
+  if (!prezzo || prezzo < 10) { out.textContent = 'Il prezzo minimo è 10 €: sotto questa cifra la spedizione costa più di quanto si guadagna.'; return; }
   if (!files.length) { out.textContent = 'Aggiungi almeno una foto.'; return; }
   if (!$('#v-cat').value) { out.textContent = 'Scegli la categoria.'; return; }
   b.disabled = true; b.textContent = 'Invio…';
