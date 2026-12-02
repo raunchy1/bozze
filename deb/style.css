@@ -320,3 +320,12 @@ body::after{content:"";position:fixed;inset:0;border:10px solid var(--verde);poi
 .cat-promo span{font-size:15px;opacity:.95}
 .cat-promo:hover{filter:brightness(1.06)}
 @media (min-width:760px){.cat-promo{grid-column:span var(--span)}}
+
+/* logo DEB sotto il titolo nella home */
+.hero-logo{display:block;width:100%;max-width:340px;height:auto;margin-top:22px}
+/* Svuota cantine e Info: altri due verdi */
+.tasto.t-svuota{background:#1E8F4E;border-color:#1E8F4E;color:#fff}
+.tasto.t-svuota span{color:rgba(255,255,255,.85)}
+.tasto.t-svuota .freccia{color:#C6F2B0}
+.tasto.t-info{background:#C6F2B0;border-color:#C6F2B0}
+.tasto.t-info span{color:rgba(6,53,28,.8)}
