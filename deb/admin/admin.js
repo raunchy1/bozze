@@ -585,15 +585,26 @@ var vendite = function () {
     sb.from('deb_payouts').select('*').order('created_at', {ascending: false}).limit(100).then(ok),
     sb.from('deb_customers').select('id,nome,cognome,telefono,email').then(ok),
     sb.from('deb_seller_shipments').select('*').in('stato', ['attesa_pagamento', 'da_spedire', 'spedito']).order('created_at', {ascending: false}).limit(100).then(ok),
-    sb.from('deb_seller_shipments').select('id,product_id,qty,stato,costo_etichetta').in('stato', ['da_spedire', 'spedito']).limit(2000).then(ok).then(function (tutte) {
+    sb.from('deb_seller_shipments').select('id,order_id,product_id,qty,stato,costo_etichetta').in('stato', ['da_spedire', 'spedito']).limit(2000).then(ok).then(function (tutte) {
       var ids = tutte.map(function (x) { return x.product_id; }).filter(Boolean);
-      if (!ids.length) return [tutte, []];
-      return sb.from('deb_products').select('id,prezzo').in('id', ids).then(ok).then(function (pr) { return [tutte, pr]; });
+      var oids = tutte.map(function (x) { return x.order_id; }).filter(Boolean);
+      if (!ids.length) return [tutte, [], []];
+      return Promise.all([
+        sb.from('deb_products').select('id,prezzo').in('id', ids).then(ok),
+        oids.length ? sb.from('deb_orders').select('id,spedizione,articoli').in('id', oids).then(ok) : []
+      ]).then(function (x) { return [tutte, x[0], x[1]]; });
     })
   ]).then(function (r) {
     var items = r[0], payouts = r[1];
     var prezzi = {}; r[4][1].forEach(function (x) { prezzi[x.id] = Number(x.prezzo) || 0; });
-    var budgetIn = r[4][0].reduce(function (s, x) { return s + (prezzi[x.product_id] || 0) * (x.qty || 1) * 0.30; }, 0);
+    var budgetComm = r[4][0].reduce(function (s, x) { return s + (prezzi[x.product_id] || 0) * (x.qty || 1) * 0.30; }, 0);
+    /* spedizione pagata dal cliente: va nel budget quando l'ordine contiene solo articoli di privati */
+    var budgetSped = r[4][2].reduce(function (s, o) {
+      var tot = (o.articoli || []).reduce(function (n, a) { return n + (a.qty || 1); }, 0);
+      var priv = r[4][0].filter(function (x) { return x.order_id === o.id; }).reduce(function (n, x) { return n + (x.qty || 1); }, 0);
+      return s + (tot > 0 && priv >= tot ? Number(o.spedizione) || 0 : 0);
+    }, 0);
+    var budgetIn = budgetComm + budgetSped;
     var budgetOut = r[4][0].reduce(function (s, x) { return s + (Number(x.costo_etichetta) || 0); }, 0);
     var senzaCosto = r[4][0].filter(function (x) { return x.costo_etichetta == null; }).length;
     var saldo = budgetIn - budgetOut;
@@ -609,9 +620,9 @@ var vendite = function () {
       '<p class="mut" style="margin-bottom:14px">Ogni articolo mandato da un cliente resta fermo finché non lo approvate. Solo dopo la verifica va online.</p>' +
       '<section class="budget" style="border:1.5px solid var(--line);border-radius:12px;padding:16px;margin:6px 0 18px">' +
       '<h2 style="font-size:19px;margin:0 0 4px">Budget spedizioni</h2>' +
-      '<p class="mut" style="font-size:14px;margin:0 0 12px">Il 30% del negozio su ogni articolo di privati venduto finisce qui. Da qui prendete i soldi per le etichette di spedizione dei privati.</p>' +
+      '<p class="mut" style="font-size:14px;margin:0 0 12px">Qui entrano il 30% del negozio su ogni articolo di privati venduto e la spedizione pagata dal cliente quando l’ordine ha solo articoli di privati. Da qui prendete i soldi per le etichette dei privati. È un conteggio: i soldi veri sono sul vostro conto.</p>' +
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">' +
-      '<div><div class="mut" style="font-size:13px">Entrato (30%)</div><b class="num" style="font-size:20px">' + euro(budgetIn) + '</b></div>' +
+      '<div><div class="mut" style="font-size:13px">Entrato</div><b class="num" style="font-size:20px">' + euro(budgetIn) + '</b><div class="mut" style="font-size:12px">30% ' + euro(budgetComm) + ' · spedizioni ' + euro(budgetSped) + '</div></div>' +
       '<div><div class="mut" style="font-size:13px">Speso in etichette</div><b class="num" style="font-size:20px">' + euro(budgetOut) + '</b></div>' +
       '<div><div class="mut" style="font-size:13px">Disponibile</div><b class="num" style="font-size:22px;color:' + (saldo < 0 ? 'var(--err)' : 'var(--ok)') + '">' + euro(saldo) + '</b></div></div>' +
       (senzaCosto ? '<p class="mut" style="font-size:13px;margin:10px 0 0">' + senzaCosto + (senzaCosto > 1 ? ' spedizioni senza' : ' spedizione senza') + ' costo etichetta: scrivetelo con il pulsante «Etichetta €» qui sotto.</p>' : '') +
