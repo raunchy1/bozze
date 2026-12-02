@@ -201,9 +201,10 @@ var schedaOrdine = function (o) {
     '<span class="data">' + d.toLocaleDateString('it-IT', {day: 'numeric', month: 'short'}) + ', ' + d.toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) + '</span></div>' +
     '<div class="righe-o">' + o.articoli.map(function (a) { return '<div><span>' + esc(a.titolo) + (a.qty > 1 ? ' ×' + a.qty : '') + '</span><span class="num">' + euro(a.prezzo * a.qty) + '</span></div>'; }).join('') +
     '<div><span class="mut">Spedizione</span><span class="num">' + (Number(o.spedizione) ? euro(o.spedizione) : (o.consegna === 'ritiro' ? 'Ritiro' : 'Gratis')) + '</span></div>' +
+    (o.regalo ? '<div style="color:var(--ok);font-weight:700"><span>🎁 Confezione regalo</span><span class="num">' + euro(o.regalo_costo) + '</span></div>' : '') +
     '<div style="font-weight:700"><span>Totale</span><span class="num">' + euro(o.totale) + '</span></div></div>' +
     '<div class="cli"><b>' + esc(o.nome) + '</b> · ' + esc(o.telefono) + (o.email ? ' · ' + esc(o.email) : '') + '<br>' + ind + '<br><span class="mut">Pagamento: ' + PAG[o.pagamento] + '</span>' +
-    (o.note ? '<br><span class="mut">Note: ' + esc(o.note) + '</span>' : '') +
+    (o.note ? '<br><b>Note del cliente:</b> ' + esc(o.note) : '') +
     (o.confermato_at ? '<br><b style="color:var(--ok)">Il cliente ha confermato la consegna il ' + new Date(o.confermato_at).toLocaleDateString('it-IT') + '</b>' : '') + '</div>' +
     ((SPED_ORD[o.id] || []).length ? '<div class="cli" style="margin-top:8px"><b>Articoli di privati</b> · li spedisce il venditore entro 1 giorno lavorativo dal pagamento<br>' + SPED_ORD[o.id].map(function (x) {
       var tardi = x.stato === 'da_spedire' && x.scadenza && x.scadenza < new Date().toISOString().slice(0, 10);
@@ -517,7 +518,8 @@ var impostazioni = function () {
       '<h2 class="tit-sezione">Spedizione</h2>' +
       '<div class="due"><div class="campo"><label for="i-costo">Costo spedizione (€)</label><input id="i-costo" inputmode="decimal" value="' + esc(v.spedizione_costo) + '"></div>' +
       '<div class="campo"><label for="i-soglia">Gratis da (€)</label><input id="i-soglia" inputmode="decimal" value="' + esc(v.soglia_gratis) + '"></div></div>' +
-      '<p class="consiglio">Il costo vale per ordine. Il ritiro in negozio è sempre gratis.</p>' +
+      '<p class="consiglio">Il cliente paga una sola spedizione per ordine, anche se ci sono articoli di privati. Il ritiro in negozio è sempre gratis.</p>' +
+      '<div class="campo"><label for="i-regalo">Confezione regalo (€)</label><input id="i-regalo" inputmode="decimal" value="' + esc(v.regalo_costo || '1') + '"><p class="consiglio">Il cliente la sceglie quando fa l’ordine: carta regalo, la preparate voi.</p></div>' +
       '<h2 class="tit-sezione">Contatti</h2>' +
       '<div class="campo"><label for="i-wa">Numero WhatsApp per gli ordini</label><input id="i-wa" inputmode="tel" value="' + esc(v.whatsapp) + '"></div>' +
       '<div class="campo"><label for="i-ig">Instagram del negozio <span class="mut" style="font-weight:400">(nome senza @)</span></label><input id="i-ig" maxlength="60" value="' + esc(v.instagram || '') + '" placeholder="deb_anela"><p class="consiglio">Compare in fondo a tutte le pagine del sito. Vuoto = non compare.</p></div>' +
@@ -539,10 +541,10 @@ var impostazioni = function () {
     $('#f-imp').addEventListener('submit', function (e) {
       e.preventDefault();
       var ind = $('#i-indirizzo').value.trim(), orari = $('#i-orari').value.trim(), mappa = $('#i-mappa').value.trim();
-      var costo = Number($('#i-costo').value.replace(',', '.')), soglia = Number($('#i-soglia').value.replace(',', '.'));
+      var costo = Number($('#i-costo').value.replace(',', '.')), soglia = Number($('#i-soglia').value.replace(',', '.')), regalo = Number($('#i-regalo').value.replace(',', '.'));
       var wa = $('#i-wa').value.replace(/\D/g, ''); if (/^3\d{8,9}$/.test(wa)) wa = '39' + wa;
       if (!ind) { toast('Scrivete l’indirizzo del negozio.', true); $('#i-indirizzo').focus(); return; }
-      if (!(costo >= 0) || !(soglia >= 0) || wa.length < 10) { toast('Controllate i valori: numeri senza lettere e WhatsApp completo.', true); return; }
+      if (!(costo >= 0) || !(soglia >= 0) || !(regalo >= 0) || wa.length < 10) { toast('Controllate i valori: numeri senza lettere e WhatsApp completo.', true); return; }
       var b = $('#b-salva-imp'); b.disabled = true;
       sb.from('deb_settings').upsert([
         {key: 'indirizzo', value: ind},
@@ -551,6 +553,7 @@ var impostazioni = function () {
         {key: 'mappa_zoom', value: String($('#i-zoom').value)},
         {key: 'spedizione_costo', value: String(costo)},
         {key: 'soglia_gratis', value: String(soglia)},
+        {key: 'regalo_costo', value: String(regalo)},
         {key: 'whatsapp', value: wa},
         {key: 'instagram', value: ($('#i-ig').value.trim().match(/instagram\.com\/([^\/?#\s]+)/i) || [null, $('#i-ig').value.trim()])[1].replace(/^@+/, '').replace(/\/+$/, '')}
       ]).then(ok).then(function () {
@@ -581,9 +584,19 @@ var vendite = function () {
     sb.from('deb_seller_items').select('*').order('created_at', {ascending: false}).limit(200).then(ok),
     sb.from('deb_payouts').select('*').order('created_at', {ascending: false}).limit(100).then(ok),
     sb.from('deb_customers').select('id,nome,cognome,telefono,email').then(ok),
-    sb.from('deb_seller_shipments').select('*').in('stato', ['attesa_pagamento', 'da_spedire', 'spedito']).order('created_at', {ascending: false}).limit(100).then(ok)
+    sb.from('deb_seller_shipments').select('*').in('stato', ['attesa_pagamento', 'da_spedire', 'spedito']).order('created_at', {ascending: false}).limit(100).then(ok),
+    sb.from('deb_seller_shipments').select('id,product_id,qty,stato,costo_etichetta').in('stato', ['da_spedire', 'spedito']).limit(2000).then(ok).then(function (tutte) {
+      var ids = tutte.map(function (x) { return x.product_id; }).filter(Boolean);
+      if (!ids.length) return [tutte, []];
+      return sb.from('deb_products').select('id,prezzo').in('id', ids).then(ok).then(function (pr) { return [tutte, pr]; });
+    })
   ]).then(function (r) {
     var items = r[0], payouts = r[1];
+    var prezzi = {}; r[4][1].forEach(function (x) { prezzi[x.id] = Number(x.prezzo) || 0; });
+    var budgetIn = r[4][0].reduce(function (s, x) { return s + (prezzi[x.product_id] || 0) * (x.qty || 1) * 0.30; }, 0);
+    var budgetOut = r[4][0].reduce(function (s, x) { return s + (Number(x.costo_etichetta) || 0); }, 0);
+    var senzaCosto = r[4][0].filter(function (x) { return x.costo_etichetta == null; }).length;
+    var saldo = budgetIn - budgetOut;
     CLI = {}; r[2].forEach(function (x) { CLI[x.id] = x; });
     var sped = r[3].filter(function (x) { return x.stato !== 'spedito' || (Date.now() - new Date(x.spedito_at || x.created_at).getTime()) < 14 * 864e5; });
     items.forEach(function (a) { if (!a.seller_tel && CLI[a.seller_id]) a.seller_tel = CLI[a.seller_id].telefono || ''; });
@@ -594,6 +607,15 @@ var vendite = function () {
     var c = $('#contenuto');
     c.innerHTML = '<div class="testa-pan"><h1>Vendite clienti</h1><span class="mut" style="font-size:14px">Commissione negozio 30% · al cliente il 70%</span></div>' +
       '<p class="mut" style="margin-bottom:14px">Ogni articolo mandato da un cliente resta fermo finché non lo approvate. Solo dopo la verifica va online.</p>' +
+      '<section class="budget" style="border:1.5px solid var(--line);border-radius:12px;padding:16px;margin:6px 0 18px">' +
+      '<h2 style="font-size:19px;margin:0 0 4px">Budget spedizioni</h2>' +
+      '<p class="mut" style="font-size:14px;margin:0 0 12px">Il 30% del negozio su ogni articolo di privati venduto finisce qui. Da qui prendete i soldi per le etichette di spedizione dei privati.</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center">' +
+      '<div><div class="mut" style="font-size:13px">Entrato (30%)</div><b class="num" style="font-size:20px">' + euro(budgetIn) + '</b></div>' +
+      '<div><div class="mut" style="font-size:13px">Speso in etichette</div><b class="num" style="font-size:20px">' + euro(budgetOut) + '</b></div>' +
+      '<div><div class="mut" style="font-size:13px">Disponibile</div><b class="num" style="font-size:22px;color:' + (saldo < 0 ? 'var(--err)' : 'var(--ok)') + '">' + euro(saldo) + '</b></div></div>' +
+      (senzaCosto ? '<p class="mut" style="font-size:13px;margin:10px 0 0">' + senzaCosto + (senzaCosto > 1 ? ' spedizioni senza' : ' spedizione senza') + ' costo etichetta: scrivetelo con il pulsante «Etichetta €» qui sotto.</p>' : '') +
+      '</section>' +
       '<h2 style="font-size:19px;margin:18px 0 8px">Da verificare (' + attesa.length + ')</h2>' +
       (attesa.length ? attesa.map(schedaVendita).join('') : '<p class="vuoto">Nessuna richiesta in attesa.</p>') +
       '<h2 style="font-size:19px;margin:26px 0 8px">Spedizioni dei privati (' + sped.filter(function (x) { return x.stato === 'da_spedire'; }).length + ' da spedire)</h2>' +
@@ -604,6 +626,7 @@ var vendite = function () {
         return '<div class="riga-pag"><div><b>' + esc(x.titolo) + '</b><div class="mut">Ordine ' + esc(x.order_code) + ' · venditore ' + esc(((v.nome || '') + ' ' + (v.cognome || '')).trim() || v.email || '') + (v.telefono ? ' · ' + esc(v.telefono) : '') + '</div>' +
           '<div style="font-size:14px' + (tardi ? ';color:var(--err);font-weight:700' : '') + '">' + SPED[x.stato] + (x.stato === 'da_spedire' && x.scadenza ? ' entro ' + dataBreve(x.scadenza) : '') + (tardi ? ' · IN RITARDO' : '') + (x.tracking ? ' · tracking ' + esc(x.tracking) : '') + '</div></div>' +
           (wv && x.stato !== 'spedito' ? '<a class="btn-pic" target="_blank" rel="noopener" href="https://wa.me/' + wv + '?text=' + encodeURIComponent('Ciao ' + (v.nome || '') + '! Il tuo articolo “' + x.titolo + '” è stato venduto su DEB (ordine ' + x.order_code + ').' + (x.stato === 'da_spedire' ? ' Trovi l’indirizzo nel tuo conto su ' + new URL('../account.html', location.href).href + ' : va spedito entro ' + dataBreve(x.scadenza) + '. Poi premi “Ho spedito”.' : ' Ti avvisiamo appena il cliente paga.')) + '">WhatsApp</a>' : '') +
+          (x.stato !== 'attesa_pagamento' ? '<button type="button" class="btn-pic" data-etich="' + x.id + '" data-etich-v="' + (x.costo_etichetta == null ? '' : x.costo_etichetta) + '">' + (x.costo_etichetta == null ? 'Etichetta €' : 'Etichetta ' + euro(x.costo_etichetta)) + '</button>' : '') +
           (x.stato === 'da_spedire' ? '<button type="button" class="btn-pic" data-sped-ok="' + x.id + '">Segna spedito</button>' : '') + '</div>';
       }).join('') : '<p class="vuoto">Nessuna spedizione di privati in corso.</p>') +
       '<h2 style="font-size:19px;margin:26px 0 8px">Commissioni ai clienti · da pagare ' + euro(daPagare) + '</h2>' +
@@ -651,6 +674,18 @@ var vendite = function () {
         b.disabled = true;
         sb.rpc('deb_segna_spedito', {sid: Number(b.getAttribute('data-sped-ok')), trk: trk}).then(ok)
           .then(function () { toast('Segnato come spedito'); vendite(); })
+          .catch(function (e) { toast(errore(e), true); b.disabled = false; });
+      });
+    });
+    $$('[data-etich]', c).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = prompt('Quanto avete pagato l’etichetta di spedizione? (€, viene tolto dal budget spedizioni)', b.getAttribute('data-etich-v') || '');
+        if (v === null) return;
+        var n = v.trim() === '' ? null : Number(v.replace(',', '.').replace(/[^\d.]/g, ''));
+        if (n !== null && !(n >= 0)) { toast('Scrivete solo il numero, per esempio 6,50', true); return; }
+        b.disabled = true;
+        sb.from('deb_seller_shipments').update({costo_etichetta: n}).eq('id', Number(b.getAttribute('data-etich'))).then(ok)
+          .then(function () { toast(n === null ? 'Costo etichetta tolto' : 'Tolti ' + euro(n) + ' dal budget spedizioni'); vendite(); })
           .catch(function (e) { toast(errore(e), true); b.disabled = false; });
       });
     });

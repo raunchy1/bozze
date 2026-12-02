@@ -54,7 +54,10 @@
 <label class="scelta"><input type="radio" name="pagamento" value="paypal"><div><b>PayPal</b></div></label>
 <label class="scelta"><input type="radio" name="pagamento" value="whatsapp"><div><b>Concordo su WhatsApp</b><span>Bonifico o pagamento al ritiro</span></div></label>
 </fieldset>
-<div class="campo"><label for="note">Note <span class="mut" style="font-weight:400">(facoltative)</span></label><textarea id="note" name="note" maxlength="600"></textarea></div>
+<fieldset><legend>Regalo e note</legend>
+<label class="scelta"><input type="checkbox" name="regalo" value="1"><div><b>Confezione regalo con carta regalo</b><span>+<span data-regalo-costo>1</span>&nbsp;€ · lo prepariamo noi, pronto da regalare</span></div></label>
+<div class="campo"><label for="note">Note per il negozio <span class="mut" style="font-weight:400">(facoltative)</span></label><textarea id="note" name="note" maxlength="600" placeholder="Scrivi quello che vuoi: un biglietto o una dedica per il regalo, un orario per la consegna, una richiesta…"></textarea></div>
+</fieldset>
 <div id="msg-ordine"></div>
 <button class="b1 pieno-larghezza" id="b-invia" type="submit" style="margin-top:20px">Conferma ordine</button>
 <p class="mut" style="font-size:14px;margin-top:10px">Confermando, gli articoli vengono messi da parte per te.</p>
@@ -68,6 +71,6 @@
 <div><b>Ci trovi anche su</b><a href="https://www.instagram.com/deb_anela/" target="_blank" rel="noopener" data-ig>Instagram: @deb_anela</a><br><a href="https://www.facebook.com/negoziodellusatodeb" target="_blank" rel="noopener">Facebook: deb nuovo e usato</a><br><a href="https://www.vinted.it/member/83916878" target="_blank" rel="noopener">Vinted: jjg95135</a></div>
 <small>© <span data-anno>2026</span> Negozio del Usato DEB · Anteprima realizzata da <a href="https://websardegna.xyz" target="_blank" rel="noopener">WebSardegna</a></small>
 </div></footer>
-<script src="app.js?v=11" defer></script>
+<script src="app.js?v=12" defer></script>
 </body>
 </html>

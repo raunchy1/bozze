@@ -35,7 +35,7 @@ var api = function (path, opz) {
     });
   });
 };
-var IMPOSTAZIONI = {spedizione_costo: 7, soglia_gratis: 50, mappa_zoom: 15};
+var IMPOSTAZIONI = {spedizione_costo: 7, soglia_gratis: 50, mappa_zoom: 15, regalo_costo: 1};
 var TESTI = {indirizzo: 'Via Roma 12, Anela (SS)', mappa: 'Via Roma 12, Anela (SS)', orari: '', instagram: 'deb_anela'};
 var applicaTesti = function () {
   var ind = TESTI.indirizzo || 'Via Roma 12, Anela (SS)';
@@ -359,18 +359,20 @@ var caricaBorsa = function () {
     return righe;
   });
 };
-var riepilogo = function (righe, consegna) {
+var riepilogo = function (righe, consegna, regalo) {
   var ok = righe.filter(function (r) { return disponibile(r.a); });
   var sub = ok.reduce(function (s, r) { return s + Number(r.a.prezzo) * r.qty; }, 0);
   var sped = spedizione(sub, consegna);
+  var reg = regalo ? IMPOSTAZIONI.regalo_costo : 0;
   var manca = Math.max(0, IMPOSTAZIONI.soglia_gratis - sub);
   var pct = Math.min(100, Math.round(sub / IMPOSTAZIONI.soglia_gratis * 100));
-  return {sub: sub, sped: sped, tot: sub + sped, html:
+  return {sub: sub, sped: sped, reg: reg, tot: sub + sped + reg, html:
     (consegna === 'ritiro' ? '' : '<div class="barra-sped"><div style="font-weight:600">' + (manca > 0 ? 'Ti mancano ' + euro(manca) + ' per la spedizione gratuita' : 'Spedizione gratuita sbloccata') + '</div>' +
     '<div class="tr"><div style="width:' + pct + '%"></div></div><div class="mut" style="font-size:14px">Sopra i ' + euro(IMPOSTAZIONI.soglia_gratis) + ' la spedizione in Italia è gratis.</div></div>') +
     '<div class="tot"><div><span class="mut">Articoli</span><span class="num">' + euro(sub) + '</span></div>' +
     '<div><span class="mut">' + (consegna === 'ritiro' ? 'Ritiro ad Anela' : 'Spedizione') + '</span><span class="num">' + (sped ? euro(sped) : 'Gratis') + '</span></div>' +
-    '<div class="grande"><span>Totale</span><span class="num">' + euro(sub + sped) + '</span></div></div>'};
+    (regalo ? '<div><span class="mut">Confezione regalo</span><span class="num">' + euro(reg) + '</span></div>' : '') +
+    '<div class="grande"><span>Totale</span><span class="num">' + euro(sub + sped + reg) + '</span></div></div>'};
 };
 
 var paginaBorsa = function () {
@@ -412,7 +414,8 @@ var paginaOrdine = function () {
       var cons = form.consegna.value;
       document.getElementById('indirizzo').hidden = cons !== 'spedizione';
       ['indirizzo', 'cap', 'citta', 'provincia'].forEach(function (k) { form[k].required = cons === 'spedizione'; });
-      var rs = riepilogo(righe, cons);
+      var rs = riepilogo(righe, cons, form.regalo.checked);
+      document.querySelectorAll('[data-regalo-costo]').forEach(function (x) { x.textContent = String(IMPOSTAZIONI.regalo_costo).replace('.', ','); });
       box.innerHTML = '<h2 style="font-size:22px;margin-bottom:10px">Il tuo ordine</h2>' + righe.map(function (x) {
         return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px"><span>' + esc(x.a.titolo) + (x.qty > 1 ? ' ×' + x.qty : '') + '</span><span class="num">' + euro(Number(x.a.prezzo) * x.qty) + '</span></div>';
       }).join('') + rs.html;
@@ -427,7 +430,7 @@ var paginaOrdine = function () {
       var dati = {
         nome: form.nome.value, telefono: form.telefono.value, email: form.email.value,
         consegna: form.consegna.value, indirizzo: form.indirizzo.value, cap: form.cap.value, citta: form.citta.value, provincia: form.provincia.value,
-        note: form.note.value, pagamento: form.pagamento.value,
+        note: form.note.value, pagamento: form.pagamento.value, regalo: form.regalo.checked,
         articoli: righe.map(function (x) { return {id: x.a.id, qty: x.qty}; })
       };
       api('rpc/deb_crea_ordine', {method: 'POST', body: {p: dati}}).then(function (o) {
@@ -454,11 +457,12 @@ var paginaGrazie = function () {
   if (!o || o.codice !== codice) o = {codice: codice};
   var righe = (o.articoli || []).map(function (x) { return '• ' + x.titolo + (x.qty > 1 ? ' ×' + x.qty : '') + ' — ' + euro(x.prezzo * x.qty); }).join('\n');
   var indirizzo = o.consegna === 'spedizione' && o.indirizzo ? o.indirizzo + ', ' + o.cap + ' ' + o.citta + (o.provincia ? ' (' + o.provincia + ')' : '') : '';
-  var testoWa = 'Ciao! Ho fatto l’ordine ' + o.codice + ' sul sito.' + (righe ? '\n' + righe + '\nTotale: ' + euro(o.totale) : '') + (o.consegna === 'ritiro' ? '\nPasso a ritirarlo ad Anela.' : (indirizzo ? '\nSpedizione a: ' + indirizzo : ''));
+  var testoWa = 'Ciao! Ho fatto l’ordine ' + o.codice + ' sul sito.' + (righe ? '\n' + righe + '\nTotale: ' + euro(o.totale) : '') + (o.regalo ? '\nCon confezione regalo.' : '') + (o.consegna === 'ritiro' ? '\nPasso a ritirarlo ad Anela.' : (indirizzo ? '\nSpedizione a: ' + indirizzo : ''));
   var pag = o.pagamento === 'carta' ? 'con carta o Postepay' : o.pagamento === 'paypal' ? 'con PayPal' : '';
   app.innerHTML = '<div class="w conferma"><div class="mut">Ordine ricevuto</div><div class="codice">' + esc(o.codice) + '</div>' +
     '<h1 style="font-size:30px;margin-top:12px">Grazie' + (o.nome ? ', ' + esc(o.nome.split(' ')[0]) : '') + '!</h1>' +
     '<p style="margin-top:10px">Abbiamo messo da parte gli articoli per te. ' + (o.totale != null ? 'Totale: <b class="num">' + euro(o.totale) + '</b>' + (o.spedizione ? ' (spedizione inclusa)' : '') + '.' : '') + '</p>' +
+    (o.regalo ? '<p style="margin-top:6px">🎁 Confezione regalo con carta regalo: la prepariamo noi.</p>' : '') +
     (indirizzo ? '<p style="margin-top:6px">Spedizione a: <b>' + esc(indirizzo) + '</b></p>' : '') +
     (pag ? '<p class="avviso" style="margin-top:16px">Il pagamento online ' + pag + ' è in attivazione su questo sito. Per ora completa l’ordine su WhatsApp: ti mandiamo noi il link per pagare.</p>' : '') +
     '<div style="display:grid;gap:10px;margin-top:20px;max-width:420px"><a class="b1" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(testoWa) + '">Conferma su WhatsApp</a><a class="b2" href="./">Torna al negozio</a></div>' +
