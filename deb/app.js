@@ -269,7 +269,7 @@ var catalogo = function () {
       titolo = 'Risultati per «' + q + '»';
     }
     if (tutti) { lista = lista.slice(0, 10); }
-    document.title = titolo + ' · Negozio del Usato DEB';
+    document.title = titolo + ' · Negozio dell’usato DEB';
     var conArticoli = function (c) { var f = famiglia(cats, c.id); return arts.some(function (a) { return disponibile(a) && f.indexOf(a.categoria_id) !== -1; }); };
     var top = radici(cats);
     var sotto = cat ? figli(cats, (padre || cat).id) : [];
@@ -324,7 +324,7 @@ var articolo = function () {
     var cats = r[1];
     var cat = cats.filter(function (c) { return c.id === a.categoria_id; })[0];
     var padre = padreDi(cats, cat);
-    document.title = a.titolo + ' · Negozio del Usato DEB';
+    document.title = a.titolo + ' · Negozio dell’usato DEB';
     var md = document.querySelector('meta[name=description]'); if (md) md.content = a.descrizione.slice(0, 155);
     var disp = disponibile(a);
     var fotos = (a.foto || []).filter(Boolean);

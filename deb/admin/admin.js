@@ -1,4 +1,4 @@
-/* Pannello Negozio del Usato DEB — ordini, articoli, categorie, spedizione. */
+/* Pannello Negozio dell’usato DEB — ordini, articoli, categorie, spedizione. */
 (function () {
 'use strict';
 var CFG = {
@@ -94,7 +94,7 @@ var suono = function () {
     });
   } catch (e) {}
 };
-var titoloBase = 'Pannello · Negozio del Usato DEB';
+var titoloBase = 'Pannello · Negozio dell’usato DEB';
 var aggiornaTitolo = function (n) { document.title = (n ? '(' + n + ') ' : '') + titoloBase; };
 var avvisaOrdine = function (o, n) {
   suono();
