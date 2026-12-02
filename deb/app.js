@@ -118,9 +118,12 @@ var home = function () {
   Promise.all([categorie(), articoli(), impostazioni()]).then(function (r) {
     var cats = r[0], arts = r[1];
     var disp = arts.filter(disponibile);
-    document.getElementById('cat-fila').innerHTML = cats.filter(function (c) { return !c.parent_id; }).map(function (c) {
-      return '<a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">' + esc(c.nome) + '</a>';
-    }).join('<span class="sep" aria-hidden="true">–</span>');
+    var COL = ['#E6197E', '#1E8FE0', '#2EA043', '#F47B00', '#7B3FE4', '#13A89E', '#E53935', '#C2185B'];
+    var fila = document.getElementById('cat-fila');
+    fila.className = 'cat-pillole';
+    fila.innerHTML = cats.filter(function (c) { return !c.parent_id; }).map(function (c, k) {
+      return '<a style="--cc:' + COL[k % COL.length] + '" href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">' + esc(c.nome) + '</a>';
+    }).join('');
     document.getElementById('fatti').innerHTML =
       '<div><b class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + '</b><span>Spedizione</span></div>' +
       '<div><b>Spedizione gratis</b><span>se superi i ' + euro(IMPOSTAZIONI.soglia_gratis) + ' di spesa</span></div>' +
@@ -272,13 +275,19 @@ var catalogo = function () {
     var sotto = cat ? figli(cats, (padre || cat).id) : [];
     var nCat = function (c) { var f = famiglia(cats, c.id); return arts.filter(function (a) { return disponibile(a) && f.indexOf(a.categoria_id) !== -1; }); };
     /* pagina Compra: sotto gli ultimi 10, tutte le categorie una sotto l'altra (anche quelle ancora vuote) */
-    var blocchi = tutti ? '<section class="tutte-cat" aria-labelledby="h-tutte"><h2 id="h-tutte">Tutte le categorie</h2>' + top.map(function (c) {
-      var l = nCat(c);
-      return '<div class="cat-blocco"><div class="cat-testa"><a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"><b>' + esc(c.nome) + '</b></a>' +
-        '<span class="mut num">' + (l.length === 1 ? '1 articolo' : l.length + ' articoli') + '</span>' +
-        (l.length ? '<a class="cat-tutti" href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">Vedi tutti →</a>' : '') + '</div>' +
-        (l.length ? '<div class="cat-striscia">' + l.slice(0, 5).map(scheda).join('') + '</div>' : '<p class="cat-vuota mut">Nuovi articoli in arrivo</p>') + '</div>';
-    }).join('') + '</section>' : '';
+    var COLORI = ['#E6197E', '#1E8FE0', '#2EA043', '#F47B00', '#7B3FE4', '#13A89E', '#E53935', '#C2185B'];
+    var piene = top.filter(function (c) { return nCat(c).length; });
+    var vuote = top.filter(function (c) { return !nCat(c).length; });
+    var blocchi = tutti ? '<section class="tutte-cat" aria-labelledby="h-tutte"><h2 id="h-tutte">Tutte le categorie</h2>' + piene.map(function (c, k) {
+      var l = nCat(c), col = COLORI[k % COLORI.length];
+      return '<div class="cat-blocco" style="--cc:' + col + '"><div class="cat-testa"><a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"><b>' + esc(c.nome) + '</b></a>' +
+        '<span class="cat-n num">' + (l.length === 1 ? '1 articolo' : l.length + ' articoli') + '</span>' +
+        '<a class="cat-tutti" href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">Vedi tutti →</a></div>' +
+        '<div class="cat-striscia">' + l.slice(0, 5).map(scheda).join('') + '</div></div>';
+    }).join('') +
+      (vuote.length ? '<h2 class="tit-arrivo">In arrivo nel negozio</h2><p class="mut" style="margin:-2px 0 12px">Stiamo caricando i nuovi articoli: torna a trovarci presto.</p><div class="cat-tessere">' + vuote.map(function (c, k) {
+        return '<a class="cat-tessera" style="--cc:' + COLORI[(k + piene.length) % COLORI.length] + '" href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"><b>' + esc(c.nome) + '</b><span>Nuovi articoli in arrivo</span></a>';
+      }).join('') + '</div>' : '') + '</section>' : '';
     var briciole = '<a href="./">Home</a> › ' + (padre ? '<a href="catalogo.html?c=' + encodeURIComponent(padre.slug) + '">' + esc(padre.nome) + '</a> › ' : '') + (q ? 'Cerca' : esc(titolo));
     var nDisp = lista.filter(disponibile).length;
     app.innerHTML = '<div class="w"><div class="briciole">' + briciole + '</div>' +
