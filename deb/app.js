@@ -268,8 +268,17 @@ var catalogo = function () {
     if (tutti) { lista = lista.slice(0, 10); }
     document.title = titolo + ' · Negozio del Usato DEB';
     var conArticoli = function (c) { var f = famiglia(cats, c.id); return arts.some(function (a) { return disponibile(a) && f.indexOf(a.categoria_id) !== -1; }); };
-    var top = radici(cats).filter(conArticoli);
-    var sotto = cat ? figli(cats, (padre || cat).id).filter(conArticoli) : [];
+    var top = radici(cats);
+    var sotto = cat ? figli(cats, (padre || cat).id) : [];
+    var nCat = function (c) { var f = famiglia(cats, c.id); return arts.filter(function (a) { return disponibile(a) && f.indexOf(a.categoria_id) !== -1; }); };
+    /* pagina Compra: sotto gli ultimi 10, tutte le categorie una sotto l'altra (anche quelle ancora vuote) */
+    var blocchi = tutti ? '<section class="tutte-cat" aria-labelledby="h-tutte"><h2 id="h-tutte">Tutte le categorie</h2>' + top.map(function (c) {
+      var l = nCat(c);
+      return '<div class="cat-blocco"><div class="cat-testa"><a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"><b>' + esc(c.nome) + '</b></a>' +
+        '<span class="mut num">' + (l.length === 1 ? '1 articolo' : l.length + ' articoli') + '</span>' +
+        (l.length ? '<a class="cat-tutti" href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">Vedi tutti →</a>' : '') + '</div>' +
+        (l.length ? '<div class="cat-striscia">' + l.slice(0, 6).map(scheda).join('') + '</div>' : '<p class="cat-vuota mut">Nuovi articoli in arrivo</p>') + '</div>';
+    }).join('') + '</section>' : '';
     var briciole = '<a href="./">Home</a> › ' + (padre ? '<a href="catalogo.html?c=' + encodeURIComponent(padre.slug) + '">' + esc(padre.nome) + '</a> › ' : '') + (q ? 'Cerca' : esc(titolo));
     var nDisp = lista.filter(disponibile).length;
     app.innerHTML = '<div class="w"><div class="briciole">' + briciole + '</div>' +
@@ -291,7 +300,7 @@ var catalogo = function () {
       }).join('') + '</div>' : '') +
       (lista.length ? '<div class="griglia">' + lista.map(scheda).join('') + '</div>' :
         (q ? '<p class="vuoto">Nessun articolo per «' + esc(q) + '». Prova con una parola più semplice, oppure <a href="catalogo.html">guarda tutti gli articoli</a>.</p>' :
-          '<p class="vuoto">In questo reparto per ora non ci sono articoli. Torna a trovarci presto.</p>')) + '</div>';
+          '<p class="vuoto">In questo reparto per ora non ci sono articoli. Torna a trovarci presto.</p>')) + blocchi + '</div>';
   }).catch(function () { errore(errRete); });
 };
 
