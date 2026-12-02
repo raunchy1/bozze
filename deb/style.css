@@ -314,3 +314,9 @@ body::after{content:"";position:fixed;inset:0;border:10px solid var(--verde);poi
 .cat-pillole{display:flex;flex-wrap:wrap;gap:10px}
 .cat-pillole a{background:var(--cc);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:9px 14px;border-radius:999px;box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .cat-pillole a:hover{filter:brightness(1.08)}
+
+.cat-promo{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:180px;padding:18px;border-radius:12px;background:var(--cc);color:#fff;text-decoration:none;scroll-snap-align:start}
+.cat-promo b{font-size:20px;line-height:1.2}
+.cat-promo span{font-size:15px;opacity:.95}
+.cat-promo:hover{filter:brightness(1.06)}
+@media (min-width:760px){.cat-promo{grid-column:span var(--span)}}

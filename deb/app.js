@@ -283,7 +283,10 @@ var catalogo = function () {
       return '<div class="cat-blocco" style="--cc:' + col + '"><div class="cat-testa"><a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"><b>' + esc(c.nome) + '</b></a>' +
         '<span class="cat-n num">' + (l.length === 1 ? '1 articolo' : l.length + ' articoli') + '</span>' +
         '<a class="cat-tutti" href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">Vedi tutti →</a></div>' +
-        '<div class="cat-striscia">' + l.slice(0, 5).map(scheda).join('') + '</div></div>';
+        '<div class="cat-striscia">' + l.slice(0, 5).map(scheda).join('') +
+        (l.length < 5 ? '<a class="cat-promo" style="--span:' + (5 - Math.min(l.length, 5)) + '" href="' + (l.length < 3 ? 'account.html#vendi' : 'catalogo.html?c=' + encodeURIComponent(c.slug)) + '">' +
+          (l.length < 3 ? '<b>Hai qualcosa da vendere in ' + esc(c.nome) + '?</b><span>Mettilo in vendita da noi e ricevi il 70% del prezzo →</span>' : '<b>Vedi tutto in ' + esc(c.nome) + '</b><span>Nuovi articoli ogni settimana →</span>') + '</a>' : '') +
+        '</div></div>';
     }).join('') +
       (vuote.length ? '<h2 class="tit-arrivo">In arrivo nel negozio</h2><p class="mut" style="margin:-2px 0 12px">Stiamo caricando i nuovi articoli: torna a trovarci presto.</p><div class="cat-tessere">' + vuote.map(function (c, k) {
         return '<a class="cat-tessera" style="--cc:' + COLORI[(k + piene.length) % COLORI.length] + '" href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"><b>' + esc(c.nome) + '</b><span>Nuovi articoli in arrivo</span></a>';
