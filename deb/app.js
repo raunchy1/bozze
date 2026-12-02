@@ -277,7 +277,7 @@ var catalogo = function () {
       return '<div class="cat-blocco"><div class="cat-testa"><a href="catalogo.html?c=' + encodeURIComponent(c.slug) + '"><b>' + esc(c.nome) + '</b></a>' +
         '<span class="mut num">' + (l.length === 1 ? '1 articolo' : l.length + ' articoli') + '</span>' +
         (l.length ? '<a class="cat-tutti" href="catalogo.html?c=' + encodeURIComponent(c.slug) + '">Vedi tutti →</a>' : '') + '</div>' +
-        (l.length ? '<div class="cat-striscia">' + l.slice(0, 6).map(scheda).join('') + '</div>' : '<p class="cat-vuota mut">Nuovi articoli in arrivo</p>') + '</div>';
+        (l.length ? '<div class="cat-striscia">' + l.slice(0, 5).map(scheda).join('') + '</div>' : '<p class="cat-vuota mut">Nuovi articoli in arrivo</p>') + '</div>';
     }).join('') + '</section>' : '';
     var briciole = '<a href="./">Home</a> › ' + (padre ? '<a href="catalogo.html?c=' + encodeURIComponent(padre.slug) + '">' + esc(padre.nome) + '</a> › ' : '') + (q ? 'Cerca' : esc(titolo));
     var nDisp = lista.filter(disponibile).length;

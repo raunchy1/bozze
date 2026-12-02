@@ -52,7 +52,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pieno-larghezza{width:100%}
 
 /* home */
-.hero{background:#fff;color:var(--verde3);border:8px solid var(--verde);border-radius:18px;margin-top:24px;padding:26px 22px;display:grid;gap:24px}
+.hero{background:var(--verde);color:var(--verde3);border-radius:14px;margin-top:24px;padding:26px 22px;display:grid;gap:24px}
 .hero h1{font-size:clamp(34px,6vw,56px);line-height:1.05;max-width:16ch}
 .hero p{margin-top:12px;color:rgba(6,53,28,.8);max-width:46ch;font-size:17px}
 .hero .b1{background:var(--verde3);color:#fff;border-color:var(--verde3)}
@@ -293,3 +293,8 @@ legend{font-family:var(--h);font-weight:700;font-size:20px;margin-bottom:8px;pad
 .cat-striscia{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(160px,200px);gap:14px;overflow-x:auto;padding:12px 2px 6px;scroll-snap-type:x mandatory}
 .cat-striscia .art{scroll-snap-align:start}
 .cat-vuota{margin-top:6px;font-size:15px}
+
+/* bordo verde intorno a tutta la pagina */
+body::after{content:"";position:fixed;inset:0;border:10px solid var(--verde);pointer-events:none;z-index:9999}
+@media (max-width:600px){body::after{border-width:6px}}
+@media (min-width:760px){.cat-striscia{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}}
