@@ -270,10 +270,11 @@ var disegnaArticoli = function () {
     });
   });
 };
-var CONDIZIONI = ['Nuovo', 'Nuovo con etichetta', 'Come nuovo', 'Ottime condizioni', 'Buone condizioni', 'Usato, con segni di usura', 'Da collezione, non testato'];
+var CONDIZIONI = ['Nuovo', 'Ottimo', 'Buone condizioni', 'Da rivedere'];
+var ultimaCat = function () { try { var v = Number(localStorage.getItem('deb-ultima-cat')); return CATS.some(function (x) { return x.id === v; }) ? v : null; } catch (e) { return null; } };
 var modulo = function (a) {
   var nuovo = !a;
-  a = a || {titolo: '', descrizione: '', prezzo: '', condizione: 'Buone condizioni', dettaglio: '', foto: [], quantita: 1, stato: 'in_attesa', categoria_id: ((CATS.filter(function (x) { return !x.parent_id; })[0] || CATS[0] || {}).id)};
+  a = a || {titolo: '', descrizione: '', prezzo: '', condizione: 'Buone condizioni', dettaglio: '', foto: [], quantita: 1, stato: 'in_attesa', categoria_id: ultimaCat() || ((CATS.filter(function (x) { return !x.parent_id; })[0] || CATS[0] || {}).id)};
   var fotos = (a.foto || []).slice();
   var c = $('#contenuto');
   c.innerHTML = '<div class="testa-pan"><button type="button" class="link-btn" id="b-indietro">← Tutti gli articoli</button></div>' +
@@ -282,8 +283,8 @@ var modulo = function (a) {
     '<div class="campo"><label for="a-titolo">Nome dell’articolo</label><input id="a-titolo" required maxlength="120" value="' + esc(a.titolo) + '" placeholder="Es. Lampada da tavolo in ottone"></div>' +
     '<div class="due"><div class="campo"><label for="a-prezzo">Prezzo (€)</label><input id="a-prezzo" required inputmode="decimal" value="' + esc(a.prezzo) + '" placeholder="15"></div>' +
     '<div class="campo"><label for="a-q">Pezzi disponibili</label><input id="a-q" type="number" min="0" max="999" value="' + esc(a.quantita) + '"></div></div>' +
-    '<div class="campo"><label for="a-cat">Categoria</label><select id="a-cat">' + catOrdinati().map(function (x) { return '<option value="' + x.c.id + '"' + (x.c.id === a.categoria_id ? ' selected' : '') + '>' + esc((x.liv ? '— ' : '') + x.c.nome) + '</option>'; }).join('') + '</select></div>' +
-    '<div class="campo"><label for="a-cond">Condizione</label><input id="a-cond" list="l-cond" value="' + esc(a.condizione) + '"><datalist id="l-cond">' + CONDIZIONI.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></div>' +
+    '<div class="campo"><label for="a-cat">Categoria</label>' + (nuovo && ultimaCat() ? '<p class="consiglio" style="margin:0 0 6px">Abbiamo lasciato la categoria dell’ultimo articolo: cambiatela se serve.</p>' : '') + '<select id="a-cat">' + catOrdinati().map(function (x) { return '<option value="' + x.c.id + '"' + (x.c.id === a.categoria_id ? ' selected' : '') + '>' + esc((x.liv ? '— ' : '') + x.c.nome) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="campo"><label for="a-cond">Condizione</label><select id="a-cond">' + (CONDIZIONI.indexOf(a.condizione) === -1 && a.condizione ? [a.condizione] : []).concat(CONDIZIONI).map(function (x) { return '<option' + (x === a.condizione ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
     '<div class="campo"><label for="a-det">Taglia o dettaglio <span class="mut" style="font-weight:400">(facoltativo)</span></label><input id="a-det" maxlength="80" value="' + esc(a.dettaglio) + '" placeholder="Es. Taglia M, 30×20 cm"></div>' +
     '<div class="campo"><label for="a-desc">Descrizione</label><textarea id="a-desc" maxlength="1500" style="min-height:130px">' + esc(a.descrizione) + '</textarea><p class="consiglio">Scrivete com’è davvero: condizioni, misure, difetti. Aiuta a vendere e a evitare resi.</p></div>' +
     '<div class="campo"><label for="a-stato">Sul sito</label><select id="a-stato">' + Object.keys(STATO_ART).map(function (s) { return '<option value="' + s + '"' + (s === a.stato ? ' selected' : '') + '>' + STATO_ART[s] + '</option>'; }).join('') + '</select><p class="consiglio">Lasciatelo su “In attesa” e l’articolo resta bloccato: dall’elenco potete sbloccarlo con un tocco quando è pronto.</p></div>' +
@@ -319,6 +320,7 @@ var modulo = function (a) {
     var dati = {titolo: $('#a-titolo').value.trim(), prezzo: prezzo, quantita: q, categoria_id: Number($('#a-cat').value), condizione: $('#a-cond').value.trim(),
       dettaglio: $('#a-det').value.trim(), descrizione: $('#a-desc').value.trim(), stato: stato, foto: fotos, updated_at: new Date().toISOString()};
     var b = $('#b-salva'); b.disabled = true;
+    if (nuovo) { try { localStorage.setItem('deb-ultima-cat', String(dati.categoria_id)); } catch (e2) {} }
     (nuovo ? sb.from('deb_products').insert(dati) : sb.from('deb_products').update(dati).eq('id', a.id)).then(ok)
       .then(function () { toast(nuovo ? (dati.stato === 'disponibile' ? 'Articolo pubblicato' : 'Articolo salvato e bloccato') : 'Modifiche salvate'); articoliLista(); })
       .catch(function (err) { b.disabled = false; toast(errore(err), true); });
