@@ -482,7 +482,7 @@ var caricaPayPal = function () {
   if (window.paypal && window.paypal.Buttons) return Promise.resolve(window.paypal);
   return new Promise(function (ok, ko) {
     var s = document.createElement('script');
-    s.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(PAYPAL_CID) + '&currency=EUR&intent=capture&locale=it_IT&components=buttons';
+    s.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(PAYPAL_CID) + '&currency=EUR&intent=capture&locale=it_IT&components=buttons&disable-funding=sepa';
     s.setAttribute('data-page-type', 'checkout');
     s.onload = function () { window.paypal ? ok(window.paypal) : ko(new Error('paypal')); };
     s.onerror = function () { ko(new Error('paypal')); };
