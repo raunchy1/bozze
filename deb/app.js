@@ -440,7 +440,7 @@ var paginaOrdine = function () {
       box.innerHTML = '<h2 style="font-size:22px;margin-bottom:10px">Il tuo ordine</h2>' + righe.map(function (x) {
         return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px"><span>' + esc(x.a.titolo) + (x.qty > 1 ? ' ×' + x.qty : '') + '</span><span class="num">' + euro(Number(x.a.prezzo) * x.qty) + '</span></div>';
       }).join('') + rs.html;
-      document.getElementById('b-invia').textContent = 'Conferma ordine · ' + euro(rs.tot);
+      document.getElementById('b-invia').textContent = (form.pagamento.value === 'whatsapp' ? 'Conferma ordine · ' : 'Continua e paga · ') + euro(rs.tot);
     };
     form.addEventListener('change', aggiorna); aggiorna();
     form.addEventListener('submit', function (e) {
@@ -472,23 +472,85 @@ var paginaOrdine = function () {
   }).catch(function () { errore(errRete); });
 };
 
+/* ---------- pagamento online: PayPal (anche carta e Postepay senza conto) ---------- */
+var PAYPAL_CID = 'BAAtE0zsqObrELKiT8KxrmwkYAUKq1iq4bu0r5_m8O-QMJSzA8fbaByYUkBgQI26FPvc5gvk4zFvahQBmE';
+var fnPaypal = function (corpo) {
+  return fetch(CFG.url + '/functions/v1/deb-paypal', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: CFG.key}, body: JSON.stringify(corpo), cache: 'no-store'})
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok && !j.esito) { throw new Error(j.errore || ('Errore ' + r.status)); } return j; }); });
+};
+var caricaPayPal = function () {
+  if (window.paypal && window.paypal.Buttons) return Promise.resolve(window.paypal);
+  return new Promise(function (ok, ko) {
+    var s = document.createElement('script');
+    s.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(PAYPAL_CID) + '&currency=EUR&intent=capture&locale=it_IT&components=buttons';
+    s.setAttribute('data-page-type', 'checkout');
+    s.onload = function () { window.paypal ? ok(window.paypal) : ko(new Error('paypal')); };
+    s.onerror = function () { ko(new Error('paypal')); };
+    document.head.appendChild(s);
+  });
+};
+
 var paginaGrazie = function () {
-  var codice = param('c') || '';
+  var codice = (param('c') || '').toUpperCase();
   var o = null; try { o = JSON.parse(sessionStorage.getItem('deb-ultimo-ordine')); } catch (e) {}
   if (!o || o.codice !== codice) o = {codice: codice};
-  var righe = (o.articoli || []).map(function (x) { return '• ' + x.titolo + (x.qty > 1 ? ' ×' + x.qty : '') + ' — ' + euro(x.prezzo * x.qty); }).join('\n');
-  var indirizzo = o.consegna === 'spedizione' && o.indirizzo ? o.indirizzo + ', ' + o.cap + ' ' + o.citta + (o.provincia ? ' (' + o.provincia + ')' : '') : '';
-  var testoWa = 'Ciao! Ho fatto l’ordine ' + o.codice + ' sul sito.' + (righe ? '\n' + righe + '\nTotale: ' + euro(o.totale) : '') + (o.regalo ? '\nCon confezione regalo.' : '') + (o.consegna === 'ritiro' ? '\nPasso a ritirarlo ad Anela.' : (indirizzo ? '\nSpedizione a: ' + indirizzo : ''));
-  var pag = o.pagamento === 'carta' ? 'con carta o Postepay' : o.pagamento === 'paypal' ? 'con PayPal' : '';
-  app.innerHTML = '<div class="w conferma"><div class="mut">Ordine ricevuto</div><div class="codice">' + esc(o.codice) + '</div>' +
-    '<h1 style="font-size:30px;margin-top:12px">Grazie' + (o.nome ? ', ' + esc(o.nome.split(' ')[0]) : '') + '!</h1>' +
-    '<p style="margin-top:10px">Abbiamo messo da parte gli articoli per te. ' + (o.totale != null ? 'Totale: <b class="num">' + euro(o.totale) + '</b>' + (o.spedizione ? ' (spedizione inclusa)' : '') + '.' : '') + '</p>' +
-    (o.regalo ? '<p style="margin-top:6px">🎁 Confezione regalo con carta regalo: la prepariamo noi.</p>' : '') +
-    (indirizzo ? '<p style="margin-top:6px">Spedizione a: <b>' + esc(indirizzo) + '</b></p>' : '') +
-    (pag ? '<p class="avviso" style="margin-top:16px">Il pagamento online ' + pag + ' è in attivazione su questo sito. Per ora completa l’ordine su WhatsApp: ti mandiamo noi il link per pagare.</p>' : '') +
-    '<div style="display:grid;gap:10px;margin-top:20px;max-width:420px"><a class="b1" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(testoWa) + '">Conferma su WhatsApp</a><a class="b2" href="./">Torna al negozio</a></div>' +
-    '<p class="mut" style="margin-top:18px;font-size:15px">Conserva il codice ' + esc(o.codice) + ': ti serve se ci scrivi.</p>' +
-    '<p class="avviso" style="margin-top:14px;max-width:560px">Quando ricevi il pacco, provalo e se va tutto bene <a href="conferma.html?c=' + encodeURIComponent(o.codice) + '">conferma qui la consegna</a> con il codice e il tuo numero di telefono.</p></div>';
+  var disegna = function (srv) {
+    if (srv) ['stato', 'totale', 'spedizione', 'articoli', 'consegna', 'regalo_costo', 'pagamento'].forEach(function (k) { if (srv[k] != null) o[k] = srv[k]; });
+    if (srv && srv.regalo_costo) o.regalo = true;
+    var righe = (o.articoli || []).map(function (x) { return '• ' + x.titolo + (x.qty > 1 ? ' ×' + x.qty : '') + ' — ' + euro(x.prezzo * x.qty); }).join('\n');
+    var indirizzo = o.consegna === 'spedizione' && o.indirizzo ? o.indirizzo + ', ' + o.cap + ' ' + o.citta + (o.provincia ? ' (' + o.provincia + ')' : '') : '';
+    var pagato = o.stato === 'pagato' || o.stato === 'spedito' || o.stato === 'completato';
+    var online = srv && o.stato === 'nuovo' && (o.pagamento !== 'whatsapp' || param('paga'));
+    var testoWa = 'Ciao! Ho fatto l’ordine ' + o.codice + ' sul sito.' + (righe ? '\n' + righe + '\nTotale: ' + euro(o.totale) : '') + (o.regalo ? '\nCon confezione regalo.' : '') + (o.consegna === 'ritiro' ? '\nPasso a ritirarlo ad Anela.' : (indirizzo ? '\nSpedizione a: ' + indirizzo : '')) + (pagato ? '\nHo già pagato online.' : '');
+    var nonCollegato = !srv && (o.pagamento === 'carta' || o.pagamento === 'paypal');
+    app.innerHTML = '<div class="w conferma"><div class="mut">Ordine ricevuto</div><div class="codice">' + esc(o.codice) + '</div>' +
+      '<h1 style="font-size:30px;margin-top:12px">Grazie' + (o.nome ? ', ' + esc(o.nome.split(' ')[0]) : '') + '!</h1>' +
+      '<p style="margin-top:10px">Abbiamo messo da parte gli articoli per te. ' + (o.totale != null ? 'Totale: <b class="num">' + euro(o.totale) + '</b>' + (Number(o.spedizione) ? ' (spedizione inclusa)' : '') + '.' : '') + '</p>' +
+      (o.regalo ? '<p style="margin-top:6px">🎁 Confezione regalo con carta regalo: la prepariamo noi.</p>' : '') +
+      (indirizzo ? '<p style="margin-top:6px">Spedizione a: <b>' + esc(indirizzo) + '</b></p>' : '') +
+      (pagato ? '<p class="avviso ok" style="margin-top:16px;max-width:560px"><b>Pagamento ricevuto, grazie!</b> Prepariamo il tuo ordine' + (o.consegna === 'ritiro' ? ': ti scriviamo quando puoi passare a ritirarlo.' : ' e lo spediamo al più presto.') + '</p>' : '') +
+      (online ? '<section class="paga" id="paga" style="margin-top:18px;max-width:460px"><h2 style="font-size:22px">Ultimo passo: paga ' + euro(o.totale) + '</h2>' +
+        '<p class="mut" style="margin:6px 0 14px;font-size:15px">Paghi in modo sicuro con PayPal, anche con carta o Postepay senza conto PayPal. I dati della carta li vede solo PayPal.</p>' +
+        '<div id="pp-bottoni" style="min-height:120px"><p class="mut">Caricamento del pagamento…</p></div><div id="pp-msg" role="status"></div></section>' : '') +
+      (nonCollegato ? '<p class="avviso" style="margin-top:16px">Non riusciamo a caricare il pagamento online. Completa l’ordine su WhatsApp: ti mandiamo noi il link per pagare.</p>' : '') +
+      '<div style="display:grid;gap:10px;margin-top:20px;max-width:420px"><a class="' + (online ? 'b2' : 'b1') + '" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(testoWa) + '">' + (online ? 'Domande? Scrivici su WhatsApp' : 'Conferma su WhatsApp') + '</a><a class="b2" href="./">Torna al negozio</a></div>' +
+      '<p class="mut" style="margin-top:18px;font-size:15px">Conserva il codice ' + esc(o.codice) + ': ti serve se ci scrivi.</p>' +
+      '<p class="avviso" style="margin-top:14px;max-width:560px">Quando ricevi il pacco, provalo e se va tutto bene <a href="conferma.html?c=' + encodeURIComponent(o.codice) + '">conferma qui la consegna</a> con il codice e il tuo numero di telefono.</p></div>';
+    if (online) bottoniPayPal(o, disegna);
+  };
+  if (!codice) { disegna(null); return; }
+  fnPaypal({azione: 'info', codice: codice}).then(disegna).catch(function () { disegna(null); });
+};
+
+var bottoniPayPal = function (o, ridisegna) {
+  var box = document.getElementById('pp-bottoni');
+  var msg = function (t, tipo) { document.getElementById('pp-msg').innerHTML = t ? '<p class="avviso' + (tipo ? ' ' + tipo : '') + '" style="margin-top:12px">' + t + '</p>' : ''; };
+  var wa = '<a href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Ho un problema a pagare l’ordine ' + o.codice + ' sul sito.') + '" target="_blank" rel="noopener">scrivici su WhatsApp</a>';
+  caricaPayPal().then(function (paypal) {
+    box.innerHTML = '';
+    paypal.Buttons({
+      style: {layout: 'vertical', shape: 'rect', label: 'pay', height: 48},
+      createOrder: function () {
+        msg('');
+        return fnPaypal({azione: 'crea', codice: o.codice}).then(function (j) {
+          if (j.id) return j.id;
+          if (j.errore === 'gia_pagato') { ridisegna({stato: 'pagato'}); }
+          throw new Error(j.errore || 'crea');
+        });
+      },
+      onApprove: function (data, actions) {
+        msg('Stiamo confermando il pagamento…');
+        return fnPaypal({azione: 'cattura', codice: o.codice, id: data.orderID}).then(function (j) {
+          if (j.esito === 'pagato') { ridisegna({stato: 'pagato'}); window.scrollTo(0, 0); return; }
+          if (j.riprova) { msg('La carta è stata rifiutata: prova un’altra carta o un altro metodo.', 'err'); return actions.restart(); }
+          if (j.esito === 'in_verifica') { msg('PayPal sta ancora verificando il pagamento. Ti scriviamo appena arriva la conferma.'); return; }
+          msg('Il pagamento non è andato a buon fine. Riprova oppure ' + wa + '.', 'err');
+        }).catch(function () { msg('Non riusciamo a confermare il pagamento. Non pagare di nuovo: ' + wa + ' con il codice ' + esc(o.codice) + '.', 'err'); });
+      },
+      onCancel: function () { msg('Pagamento annullato. Puoi riprovare quando vuoi.'); },
+      onError: function () { msg('Il pagamento non è partito. Riprova tra poco oppure ' + wa + '.', 'err'); }
+    }).render('#pp-bottoni');
+  }).catch(function () { box.innerHTML = '<p class="avviso err">Non riusciamo a caricare PayPal. Ricarica la pagina oppure ' + wa + '.</p>'; });
 };
 
 aggiornaContatore();
@@ -518,7 +580,7 @@ var paginaConferma = function () {
         puo ? '<div style="display:grid;gap:10px;margin-top:20px"><button class="b1" type="button" id="b-ok">Ho ricevuto tutto, va bene</button>' +
           '<a class="b2" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Ho un problema con l’ordine ' + o.codice + ': ') + '">C’è un problema: scrivi a DEB</a></div>' +
           (sped.length ? '<p class="mut" style="margin-top:10px;font-size:14px">Confermando, il pagamento al venditore viene sbloccato. Fallo solo dopo aver ricevuto e provato gli articoli.</p>' : '<p class="mut" style="margin-top:10px;font-size:14px">Confermando, l’ordine risulta consegnato.</p>') :
-        o.stato === 'nuovo' ? '<p class="avviso" style="margin-top:18px">L’ordine non risulta ancora pagato. Se hai già pagato scrivici su WhatsApp.</p>' : '') +
+        o.stato === 'nuovo' ? '<p class="avviso" style="margin-top:18px">L’ordine non risulta ancora pagato. <a href="grazie.html?c=' + encodeURIComponent(o.codice) + '&paga=1">Paga ora online</a> oppure, se hai già pagato, scrivici su WhatsApp.</p>' : '') +
       '<p style="margin-top:20px"><a href="./">Torna al negozio</a></p></div>';
     var b = document.getElementById('b-ok');
     if (b) b.addEventListener('click', function () {

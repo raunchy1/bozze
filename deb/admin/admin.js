@@ -34,6 +34,7 @@ var errore = function (e) {
 var ok = function (r) { if (r.error) throw r.error; return r.data; };
 var waNum = function (t) { var w = String(t || '').replace(/\D/g, '').replace(/^00/, ''); if (/^3\d{8,9}$/.test(w)) w = '39' + w; return w; };
 var linkConferma = function (cod) { return new URL('../conferma.html?c=' + encodeURIComponent(cod), location.href).href; };
+var linkPaga = function (cod) { return new URL('../grazie.html?c=' + encodeURIComponent(cod) + '&paga=1', location.href).href; };
 var dataBreve = function (d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString('it-IT', {weekday: 'short', day: 'numeric', month: 'short'}) : ''; };
 var SPED = {attesa_pagamento: 'Aspetta il pagamento', da_spedire: 'Da spedire', spedito: 'Spedito', annullato: 'Annullato'};
 
@@ -203,7 +204,7 @@ var schedaOrdine = function (o) {
     '<div><span class="mut">Spedizione</span><span class="num">' + (Number(o.spedizione) ? euro(o.spedizione) : (o.consegna === 'ritiro' ? 'Ritiro' : 'Gratis')) + '</span></div>' +
     (o.regalo ? '<div style="color:var(--ok);font-weight:700"><span>🎁 Confezione regalo</span><span class="num">' + euro(o.regalo_costo) + '</span></div>' : '') +
     '<div style="font-weight:700"><span>Totale</span><span class="num">' + euro(o.totale) + '</span></div></div>' +
-    '<div class="cli"><b>' + esc(o.nome) + '</b> · ' + esc(o.telefono) + (o.email ? ' · ' + esc(o.email) : '') + '<br>' + ind + '<br><span class="mut">Pagamento: ' + PAG[o.pagamento] + '</span>' +
+    '<div class="cli"><b>' + esc(o.nome) + '</b> · ' + esc(o.telefono) + (o.email ? ' · ' + esc(o.email) : '') + '<br>' + ind + '<br><span class="mut">Pagamento: ' + PAG[o.pagamento] + '</span>' + (o.pagato_at ? ' · <b style="color:var(--ok)">pagato online il ' + new Date(o.pagato_at).toLocaleDateString('it-IT') + ' alle ' + new Date(o.pagato_at).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit'}) + '</b>' : '') +
     (o.note ? '<br><b>Note del cliente:</b> ' + esc(o.note) : '') +
     (o.confermato_at ? '<br><b style="color:var(--ok)">Il cliente ha confermato la consegna il ' + new Date(o.confermato_at).toLocaleDateString('it-IT') + '</b>' : '') + '</div>' +
     ((SPED_ORD[o.id] || []).length ? '<div class="cli" style="margin-top:8px"><b>Articoli di privati</b> · li spedisce il venditore entro 1 giorno lavorativo dal pagamento<br>' + SPED_ORD[o.id].map(function (x) {
@@ -212,6 +213,7 @@ var schedaOrdine = function (o) {
     }).join('<br>') + '</div>' : '') +
     '<div class="azioni-o"><a class="btn-pic" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Ciao ' + o.nome.split(' ')[0] + ', grazie per l’ordine ' + o.codice + ' su DEB!') + '">WhatsApp</a>' +
     '<a class="btn-pic" href="tel:' + esc(tel) + '">Chiama</a>' +
+    (o.stato === 'nuovo' ? '<a class="btn-pic" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Ciao ' + o.nome.split(' ')[0] + '! Per il tuo ordine ' + o.codice + ' di DEB (' + euro(o.totale) + ') puoi pagare qui con PayPal, carta o Postepay: ' + linkPaga(o.codice)) + '">Link pagamento al cliente</a>' : '') +
     (o.stato === 'pagato' || o.stato === 'spedito' ? '<a class="btn-pic" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Ciao ' + o.nome.split(' ')[0] + '! Quando ricevi il tuo ordine ' + o.codice + ' di DEB, provalo e se va tutto bene confermalo qui (ti chiede il codice e questo numero di telefono): ' + linkConferma(o.codice)) + '">Link conferma al cliente</a>' : '') +
     (o.stato !== 'annullato' ? '<label class="sr-only" for="st-' + o.id + '">Stato</label><select id="st-' + o.id + '" data-stato="' + o.id + '">' + ['nuovo', 'pagato', 'spedito', 'completato'].map(function (s) { return '<option value="' + s + '"' + (s === o.stato ? ' selected' : '') + '>' + STATI[s] + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="btn-pic pericolo" data-annulla="' + o.id + '">Annulla ordine</button>' : '') + '</div></article>';
