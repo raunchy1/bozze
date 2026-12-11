@@ -14,7 +14,7 @@ var sb = window.supabase.createClient(CFG.url, CFG.key, {auth: {persistSession: 
 var NB = ' ';
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
 var euro = function (v) { v = Number(v || 0); return (v % 1 ? v.toFixed(2).replace('.', ',') : String(v)) + NB + '€'; };
-var urlFoto = function (u) { u = String(u || ''); return /^https?:/.test(u) ? u : location.origin + u; };
+var urlFoto = function (u) { u = String(u || ''); return /^https?:/.test(u) ? u : location.origin + u.replace(/^\/deb\//, '/'); };
 var toast = function (t, err) {
   $$('.toast').forEach(function (x) { x.remove(); });
   var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t;
@@ -527,6 +527,9 @@ var impostazioni = function () {
       '<h2 class="tit-sezione">Contatti</h2>' +
       '<div class="campo"><label for="i-wa">Numero WhatsApp per gli ordini</label><input id="i-wa" inputmode="tel" value="' + esc(v.whatsapp) + '"></div>' +
       '<div class="campo"><label for="i-ig">Instagram del negozio <span class="mut" style="font-weight:400">(nome senza @)</span></label><input id="i-ig" maxlength="60" value="' + esc(v.instagram || '') + '" placeholder="deb_anela"><p class="consiglio">Compare in fondo a tutte le pagine del sito. Vuoto = non compare.</p></div>' +
+      '<h2 class="tit-sezione">Modalità ferie</h2>' +
+      '<div class="campo"><label for="i-ferie">Negozio online</label><select id="i-ferie"><option value="0"' + (String(v.ferie || '0') === '1' ? '' : ' selected') + '>Aperto (i clienti vedono e comprano)</option><option value="1"' + (String(v.ferie || '0') === '1' ? ' selected' : '') + '>Chiuso per ferie (i clienti vedono solo l\u2019avviso)</option></select><p class="consiglio">Con le ferie attive il sito mostra l\u2019avviso di chiusura e non si può comprare. Tu puoi comunque vedere il negozio aprendo https://negoziodellusatodeb.it/?anteprima=1</p></div>' +
+      '<div class="campo"><label for="i-ferie-msg">Messaggio di chiusura <span class="mut" style="font-weight:400">(facoltativo)</span></label><input id="i-ferie-msg" maxlength="200" value="' + esc(v.ferie_messaggio || '') + '" placeholder="Es. Torniamo il 25 agosto con tanti nuovi articoli!"><p class="consiglio">Se lo lasci vuoto compare il messaggio standard.</p></div>' +
       '<div class="salva-barra"><button class="b1" type="submit" id="b-salva-imp">Salva</button></div></form>' +
       '<h2 class="tit-sezione">Accesso al pannello</h2>' +
       '<form class="modulo" id="f-pw"><p class="consiglio" style="margin-bottom:12px">Utente: <b>' + esc(utente && utente.email ? utente.email.split('@')[0] : 'deb') + '</b>. Qui cambi la password: dalla prossima volta entri con quella nuova.</p>' +
@@ -559,7 +562,9 @@ var impostazioni = function () {
         {key: 'soglia_gratis', value: String(soglia)},
         {key: 'regalo_costo', value: String(regalo)},
         {key: 'whatsapp', value: wa},
-        {key: 'instagram', value: ($('#i-ig').value.trim().match(/instagram\.com\/([^\/?#\s]+)/i) || [null, $('#i-ig').value.trim()])[1].replace(/^@+/, '').replace(/\/+$/, '')}
+        {key: 'instagram', value: ($('#i-ig').value.trim().match(/instagram\.com\/([^\/?#\s]+)/i) || [null, $('#i-ig').value.trim()])[1].replace(/^@+/, '').replace(/\/+$/, '')},
+        {key: 'ferie', value: $('#i-ferie').value},
+        {key: 'ferie_messaggio', value: $('#i-ferie-msg').value.trim()}
       ]).then(ok).then(function () {
         toast('Salvato: mappa, indirizzo e contatti sono già aggiornati sul sito');
       }).catch(function (e2) { toast(errore(e2), true); }).then(function () { b.disabled = false; });

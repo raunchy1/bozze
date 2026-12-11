@@ -165,7 +165,7 @@ var caricaMiei = function () {
     if (!l.length) { box.innerHTML = '<p class="vuoto">Non hai ancora mandato articoli.</p>'; return; }
     box.innerHTML = l.map(function (a) {
       var f = (a.foto && a.foto[0]) || '';
-      return '<div class="mio-art">' + (f ? '<img src="' + esc(f) + '" alt="">' : '<div class="ph" style="width:64px;height:64px;border-radius:8px;background:var(--soft)"></div>') +
+      return '<div class="mio-art">' + (f ? '<img src="' + esc(String(f).replace(/^\/deb\//, '/')) + '" alt="">' : '<div class="ph" style="width:64px;height:64px;border-radius:8px;background:var(--soft)"></div>') +
         '<div><b>' + esc(a.titolo) + '</b><div class="mut num">' + euro(a.prezzo) + '</div>' +
         (a.stato === 'rifiutato' && a.motivo ? '<div class="mut">Motivo: ' + esc(a.motivo) + '</div>' : '') + '</div>' +
         '<span class="mio-stato ' + a.stato + '">' + (STATI[a.stato] || a.stato) + '</span></div>';

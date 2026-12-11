@@ -14,7 +14,7 @@ var NB = ' ';
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
 var euro = function (v) { v = Number(v || 0); return (v % 1 ? v.toFixed(2).replace('.', ',') : String(v)) + NB + '€'; };
 var param = function (k) { return new URLSearchParams(location.search).get(k); };
-var foto = function (u) { u = String(u || ''); return u; };
+var foto = function (u) { u = String(u || ''); return u.replace(/^\/deb\//, '/'); };
 var toast = function (t) {
   document.querySelectorAll('.toast').forEach(function (x) { x.remove(); });
   var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t;
@@ -35,8 +35,8 @@ var api = function (path, opz) {
     });
   });
 };
-var IMPOSTAZIONI = {spedizione_costo: 7, soglia_gratis: 50, mappa_zoom: 15, regalo_costo: 1};
-var TESTI = {indirizzo: 'Via Roma 12, Anela (SS)', mappa: 'Via Roma 12, Anela (SS)', orari: '', instagram: 'deb_anela'};
+var IMPOSTAZIONI = {spedizione_costo: 7, soglia_gratis: 50, mappa_zoom: 15, regalo_costo: 1, ferie: 0};
+var TESTI = {indirizzo: 'Via Roma 12, Anela (SS)', mappa: 'Via Roma 12, Anela (SS)', orari: '', instagram: 'deb_anela', ferie_messaggio: ''};
 var applicaTesti = function () {
   var ind = TESTI.indirizzo || 'Via Roma 12, Anela (SS)';
   document.querySelectorAll('[data-indirizzo]').forEach(function (el) { el.textContent = ind; });
@@ -599,7 +599,31 @@ var paginaConferma = function () {
   disegnaForm('');
 };
 
-({home: home, catalogo: catalogo, articolo: articolo, carrello: paginaBorsa, borsa: paginaBorsa, ordine: paginaOrdine, grazie: paginaGrazie, conferma: paginaConferma}[PAGINA] || function () {})();
+/* ---------- modalità ferie (chiusura temporanea del negozio) ---------- */
+var anteprima = function () {
+  try {
+    if (param('anteprima') === '1') sessionStorage.setItem('deb-anteprima', '1');
+    return sessionStorage.getItem('deb-anteprima') === '1';
+  } catch (e) { return false; }
+};
+var paginaFerie = function () {
+  document.body.classList.add('ferie');
+  document.title = 'Siamo in ferie · Negozio dell\u2019usato DEB';
+  var msg = (TESTI.ferie_messaggio || '').trim() || 'Il negozio online \u00e8 temporaneamente chiuso per ferie. Torniamo presto con tanti nuovi articoli: grazie per la pazienza!';
+  app.innerHTML = '<div class="w ferie-box"><img class="ferie-logo" src="img/logo-deb-splash.png" alt="Logo DEB" width="518" height="244">' +
+    '<h1>Siamo in ferie</h1><p class="ferie-msg">' + esc(msg) + '</p>' +
+    '<p class="mut">Negozio dell\u2019usato DEB · ' + esc(TESTI.indirizzo || 'Via Roma 12, Anela (SS)') + '</p>' +
+    '<p style="margin-top:18px"><a class="b1" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Vorrei informazioni sul negozio DEB.') + '">Scrivici su WhatsApp</a></p></div>';
+};
+var avvia = function () {
+  var fn = ({home: home, catalogo: catalogo, articolo: articolo, carrello: paginaBorsa, borsa: paginaBorsa, ordine: paginaOrdine, grazie: paginaGrazie, conferma: paginaConferma}[PAGINA] || function () {});
+  var bloccabile = ['home', 'catalogo', 'articolo', 'carrello', 'borsa', 'ordine'].indexOf(PAGINA) >= 0;
+  if (!bloccabile) { fn(); return; }
+  impostazioni().then(function () {
+    if (IMPOSTAZIONI.ferie && !anteprima()) { paginaFerie(); } else { fn(); }
+  });
+};
+avvia();
 avviaCerca();
 segnaCliente();
 contaVisita();

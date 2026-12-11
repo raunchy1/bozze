@@ -329,3 +329,10 @@ body::after{content:"";position:fixed;inset:0;border:10px solid var(--verde);poi
 .tasto.t-svuota .freccia{color:#C6F2B0}
 .tasto.t-info{background:#C6F2B0;border-color:#C6F2B0}
 .tasto.t-info span{color:rgba(6,53,28,.8)}
+
+/* modalità ferie */
+.ferie-box{text-align:center;max-width:620px;padding-top:36px;padding-bottom:48px}
+.ferie-logo{width:min(320px,80%);height:auto}
+.ferie-box h1{font-size:34px;margin:14px 0 8px}
+.ferie-msg{font-size:17px;line-height:1.55}
+body.ferie .cerca,body.ferie .bag,body.ferie .nav a[data-cat]{display:none}
