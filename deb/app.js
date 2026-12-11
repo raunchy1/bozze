@@ -78,9 +78,10 @@ var famiglia = function (cats, id) {
   giro(id); return out;
 };
 var padreDi = function (cats, c) { return c && c.parent_id ? cats.filter(function (x) { return x.id === c.parent_id; })[0] : null; };
-var CAMPI = 'id,titolo,descrizione,prezzo,condizione,dettaglio,foto,quantita,stato,categoria_id,ordine,created_at,privato';
+var CAMPI = 'id,titolo,descrizione,prezzo,condizione,dettaglio,foto,quantita,riassortimento,stato,categoria_id,ordine,created_at,privato';
 var articoli = function (filtro) { return api('deb_products?select=' + CAMPI + (filtro || '') + '&order=stato.asc,created_at.desc,ordine.asc'); };
-var disponibile = function (a) { return a.stato === 'disponibile' && a.quantita > 0; };
+var stockEff = function (a) { return a.quantita > 0 ? a.quantita : (a.riassortimento > 0 ? a.riassortimento : 0); };
+var disponibile = function (a) { return a.stato === 'disponibile' && stockEff(a) > 0; };
 
 /* ---------- borsa (sul telefono del cliente) ---------- */
 var CHIAVE = 'deb-borsa-v1';
@@ -355,7 +356,7 @@ var articolo = function () {
     var bt = document.getElementById('aggiungi');
     if (bt) bt.addEventListener('click', function () {
       var gia = borsa().filter(function (x) { return x.id === a.id; })[0];
-      if (gia && gia.qty >= a.quantita) {
+      if (gia && gia.qty >= stockEff(a)) {
         document.getElementById('msg').innerHTML = '<p class="avviso">È già nel carrello. <a href="carrello.html">Vai al carrello</a></p>'; return;
       }
       aggiungi(a.id, 1);
@@ -375,7 +376,7 @@ var caricaBorsa = function () {
     var righe = [];
     b.forEach(function (x) {
       var a = arts.filter(function (y) { return y.id === x.id; })[0];
-      if (a) righe.push({a: a, qty: Math.min(x.qty, Math.max(1, a.quantita))});
+      if (a) righe.push({a: a, qty: Math.min(x.qty, Math.max(1, stockEff(a)))});
     });
     return righe;
   });

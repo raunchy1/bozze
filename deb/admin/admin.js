@@ -285,6 +285,7 @@ var modulo = function (a) {
     '<div class="campo"><label for="a-titolo">Nome dell’articolo</label><input id="a-titolo" required maxlength="120" value="' + esc(a.titolo) + '" placeholder="Es. Lampada da tavolo in ottone"></div>' +
     '<div class="due"><div class="campo"><label for="a-prezzo">Prezzo (€)</label><input id="a-prezzo" required inputmode="decimal" value="' + esc(a.prezzo) + '" placeholder="15"></div>' +
     '<div class="campo"><label for="a-q">Pezzi disponibili</label><input id="a-q" type="number" min="0" max="999" value="' + esc(a.quantita) + '"></div></div>' +
+    '<div class="campo"><label for="a-rias">Riassortimento automatico <span class="mut" style="font-weight:400">(facoltativo)</span></label><input id="a-rias" type="number" min="0" max="999" value="' + esc(a.riassortimento == null ? '' : a.riassortimento) + '" placeholder="Es. 20"><p class="consiglio">Per la roba che riportate sempre: quando l’articolo finisce, torna in vendita da solo con questo numero di pezzi. Lasciate vuoto per gli articoli nuovi con più di 10 pezzi (si riassortiscono da soli), mettete 0 per disattivarlo.</p></div>' +
     '<div class="campo"><label for="a-cat">Categoria</label>' + (nuovo && ultimaCat() ? '<p class="consiglio" style="margin:0 0 6px">Abbiamo lasciato la categoria dell’ultimo articolo: cambiatela se serve.</p>' : '') + '<select id="a-cat">' + catOrdinati().map(function (x) { return '<option value="' + x.c.id + '"' + (x.c.id === a.categoria_id ? ' selected' : '') + '>' + esc((x.liv ? '— ' : '') + x.c.nome) + '</option>'; }).join('') + '</select></div>' +
     '<div class="campo"><label for="a-cond">Condizione</label><select id="a-cond">' + (CONDIZIONI.indexOf(a.condizione) === -1 && a.condizione ? [a.condizione] : []).concat(CONDIZIONI).map(function (x) { return '<option' + (x === a.condizione ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
     '<div class="campo"><label for="a-det">Taglia o dettaglio <span class="mut" style="font-weight:400">(facoltativo)</span></label><input id="a-det" maxlength="80" value="' + esc(a.dettaglio) + '" placeholder="Es. Taglia M, 30×20 cm"></div>' +
@@ -319,7 +320,11 @@ var modulo = function (a) {
     var q = Math.max(0, parseInt($('#a-q').value, 10) || 0);
     var stato = $('#a-stato').value;
     if (stato === 'disponibile' && q === 0) q = 1;
-    var dati = {titolo: $('#a-titolo').value.trim(), prezzo: prezzo, quantita: q, categoria_id: Number($('#a-cat').value), condizione: $('#a-cond').value.trim(),
+    var riasRaw = $('#a-rias').value.trim();
+    var rias = riasRaw === '' ? null : Math.max(0, parseInt(riasRaw, 10) || 0);
+    if (rias === null && $('#a-cond').value.trim() === 'Nuovo' && q > 10) rias = q;
+    if (rias === 0) rias = null;
+    var dati = {titolo: $('#a-titolo').value.trim(), prezzo: prezzo, quantita: q, riassortimento: rias, categoria_id: Number($('#a-cat').value), condizione: $('#a-cond').value.trim(),
       dettaglio: $('#a-det').value.trim(), descrizione: $('#a-desc').value.trim(), stato: stato, foto: fotos, updated_at: new Date().toISOString()};
     var b = $('#b-salva'); b.disabled = true;
     if (nuovo) { try { localStorage.setItem('deb-ultima-cat', String(dati.categoria_id)); } catch (e2) {} }
