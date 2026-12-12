@@ -82,6 +82,8 @@ var CAMPI = 'id,titolo,descrizione,prezzo,condizione,dettaglio,foto,quantita,ria
 var articoli = function (filtro) { return api('deb_products?select=' + CAMPI + (filtro || '') + '&order=stato.asc,created_at.desc,ordine.asc'); };
 var stockEff = function (a) { return a.quantita > 0 ? a.quantita : (a.riassortimento > 0 ? a.riassortimento : 0); };
 var disponibile = function (a) { return a.stato === 'disponibile' && stockEff(a) > 0; };
+var pezziTxt = function (a) { var n = stockEff(a); return n > 1 ? n + ' pezzi disponibili' : (n === 1 ? '1 pezzo disponibile' : ''); };
+var sfondo = function (f) { return f ? ' style="--f:url(\'' + esc(foto(f)).replace(/'/g, '%27') + '\')"' : ''; };
 
 /* ---------- borsa (sul telefono del cliente) ---------- */
 var CHIAVE = 'deb-borsa-v1';
@@ -106,9 +108,10 @@ var scheda = function (a) {
   var esaurito = !disponibile(a);
   var f = (a.foto && a.foto[0]) || '';
   return '<a class="art' + (esaurito ? ' esaurito' : '') + '" href="articolo.html?id=' + a.id + '">' +
-    '<div class="ph">' + (f ? '<img src="' + esc(foto(f)) + '" alt="' + esc(a.titolo) + '" loading="lazy" decoding="async" width="600" height="600">' : '') +
+    '<div class="ph"' + sfondo(f) + '>' + (f ? '<img src="' + esc(foto(f)) + '" alt="' + esc(a.titolo) + '" loading="lazy" decoding="async" width="600" height="750">' : '') +
     (esaurito ? '<span class="venduto">Venduto</span>' : '') + '</div>' +
     '<div class="t">' + esc(a.titolo) + '</div><div class="p num">' + euro(a.prezzo) + '</div><div class="c">' + esc(a.condizione) + '</div>' +
+    (!esaurito && stockEff(a) > 1 ? '<div><span class="pezzi">' + stockEff(a) + ' pezzi disponibili</span></div>' : '') +
     '<div class="chi ' + (a.privato ? 'privato' : 'negozio') + '">' + (a.privato ? 'Venduto da un privato' : 'Venduto da DEB') + '</div></a>';
 };
 var errore = function (msg) { app.innerHTML = '<div class="w"><p class="caricamento">' + esc(msg) + '</p></div>'; };
@@ -330,7 +333,7 @@ var articolo = function () {
     var disp = disponibile(a);
     var fotos = (a.foto || []).filter(Boolean);
     app.innerHTML = '<div class="w"><div class="scheda"><div class="galleria">' +
-      '<div class="grande">' + (fotos[0] ? '<img id="foto-grande" src="' + esc(foto(fotos[0])) + '" alt="' + esc(a.titolo) + '" width="900" height="900">' : '') + '</div>' +
+      '<div class="grande" id="grande"' + sfondo(fotos[0]) + '>' + (fotos[0] ? '<img id="foto-grande" src="' + esc(foto(fotos[0])) + '" alt="' + esc(a.titolo) + '" width="900" height="1125">' : '') + '</div>' +
       (fotos.length > 1 ? '<div class="miniature">' + fotos.map(function (f, i) {
         return '<button type="button" data-foto="' + esc(foto(f)) + '" aria-pressed="' + (i === 0) + '" aria-label="Foto ' + (i + 1) + '"><img src="' + esc(foto(f)) + '" alt="" width="136" height="136"></button>';
       }).join('') + '</div>' : '') + '</div>' +
@@ -339,10 +342,12 @@ var articolo = function () {
       '<p class="desc">' + esc(a.descrizione) + '</p>' +
       '<div class="righe"><div><span>Venduto da</span><span>' + (a.privato ? '<b>Un privato</b> · spedisce entro 1 giorno lavorativo dal pagamento' : '<b>Negozio DEB</b>') + '</span></div>' +
       '<div><span>Condizione</span><span>' + esc(a.condizione) + '</span></div>' +
+      (disp ? '<div><span>Disponibilità</span><span><b>' + pezziTxt(a) + '</b></span></div>' : '') +
       (a.dettaglio ? '<div><span>Dettagli</span><span>' + esc(a.dettaglio) + '</span></div>' : '') +
       '<div><span>Spedizione</span><span class="num">' + euro(IMPOSTAZIONI.spedizione_costo) + ', gratis se superi i ' + euro(IMPOSTAZIONI.soglia_gratis) + ' · 3–4 giorni lavorativi</span></div>' +
       '<div><span>Ritiro</span><span>In negozio ad Anela</span></div></div>' +
       (a.privato ? '<p class="avviso" style="margin-top:14px;font-size:14px">Acquisto protetto da DEB: paghi al negozio e il venditore riceve i soldi solo dopo che hai ricevuto l’articolo e confermato che va tutto bene.</p>' : '') +
+      (disp && stockEff(a) > 1 ? '<div class="qta"><span style="font-weight:600">Quantità</span><span class="step"><button type="button" id="q-meno" aria-label="Meno">−</button><input id="qta" type="number" inputmode="numeric" min="1" max="' + stockEff(a) + '" value="1" aria-label="Quantità"><button type="button" id="q-piu" aria-label="Più">+</button></span><small>puoi acquistarne fino a ' + stockEff(a) + ' pezzi · totale <b class="num" id="q-tot">' + euro(a.prezzo) + '</b></small></div>' : '') +
       '<div class="azioni-art">' + (disp ? '<button type="button" class="b1" id="aggiungi">Aggiungi al carrello</button>' : '<button type="button" class="b1" disabled>Venduto</button>') +
       '<a class="b2" target="_blank" rel="noopener" href="https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent('Ciao! Mi interessa: ' + a.titolo + ' (' + euro(a.prezzo) + ') — ' + location.href) + '">Chiedi su WhatsApp</a></div>' +
       '<div id="msg"></div></div></div>' +
@@ -350,16 +355,21 @@ var articolo = function () {
     document.querySelectorAll('.miniature button').forEach(function (b) {
       b.addEventListener('click', function () {
         document.getElementById('foto-grande').src = b.getAttribute('data-foto');
+        document.getElementById('grande').style.setProperty('--f', "url('" + b.getAttribute('data-foto') + "')");
         document.querySelectorAll('.miniature button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
       });
     });
+    var qIn = document.getElementById('qta');
+    var qVal = function () { var v = qIn ? Math.floor(Number(qIn.value) || 1) : 1; v = Math.max(1, Math.min(stockEff(a), v)); if (qIn) qIn.value = v; var t = document.getElementById('q-tot'); if (t) t.textContent = euro(Number(a.prezzo) * v); return v; };
+    if (qIn) { qIn.addEventListener('change', qVal); document.getElementById('q-meno').addEventListener('click', function () { qIn.value = qVal() - 1; qVal(); }); document.getElementById('q-piu').addEventListener('click', function () { qIn.value = qVal() + 1; qVal(); }); }
     var bt = document.getElementById('aggiungi');
     if (bt) bt.addEventListener('click', function () {
       var gia = borsa().filter(function (x) { return x.id === a.id; })[0];
+      var vuoi = qVal();
       if (gia && gia.qty >= stockEff(a)) {
-        document.getElementById('msg').innerHTML = '<p class="avviso">È già nel carrello. <a href="carrello.html">Vai al carrello</a></p>'; return;
+        document.getElementById('msg').innerHTML = '<p class="avviso">Hai già nel carrello tutti i ' + stockEff(a) + ' pezzi disponibili. <a href="carrello.html">Vai al carrello</a></p>'; return;
       }
-      aggiungi(a.id, 1);
+      aggiungi(a.id, Math.min(vuoi, stockEff(a) - (gia ? gia.qty : 0)));
       document.getElementById('msg').innerHTML = '<p class="avviso ok">Aggiunto al carrello. <a href="carrello.html">Vai al carrello</a></p>';
     });
     articoli('&categoria_id=in.(' + famiglia(cats, a.categoria_id).join(',') + ')&id=neq.' + a.id + '&stato=eq.disponibile&limit=4').then(function (s) {
@@ -411,12 +421,18 @@ var paginaBorsa = function () {
         var a = x.a, f = (a.foto && a.foto[0]) || '';
         return '<div class="riga-borsa"><a class="ph" href="articolo.html?id=' + a.id + '">' + (f ? '<img src="' + esc(foto(f)) + '" alt="" width="168" height="168">' : '') + '</a>' +
           '<div><a class="t" href="articolo.html?id=' + a.id + '">' + esc(a.titolo) + '</a><div class="mut" style="font-size:14px;margin-top:4px">' +
-          (disponibile(a) ? esc(a.condizione) : '<span style="color:var(--err)">Non più disponibile</span>') + (x.qty > 1 ? ' · ' + x.qty + ' pezzi' : '') + '</div>' +
+          (disponibile(a) ? esc(a.condizione) + ' · ' + pezziTxt(a) : '<span style="color:var(--err)">Non più disponibile</span>') + '</div>' +
+          (disponibile(a) && stockEff(a) > 1 ? '<div class="qta"><span class="step"><button type="button" data-qmeno="' + a.id + '" aria-label="Meno">−</button><input type="number" inputmode="numeric" min="1" max="' + stockEff(a) + '" value="' + x.qty + '" data-qta="' + a.id + '" aria-label="Quantità"><button type="button" data-qpiu="' + a.id + '" aria-label="Più">+</button></span><small>max ' + stockEff(a) + ' pezzi</small></div>' : '') +
+          '<div class="unit num">' + euro(a.prezzo) + ' a pezzo' + (x.qty > 1 ? ' × ' + x.qty + ' pezzi' : '') + '</div>' +
           '<button type="button" class="link-btn" data-togli="' + a.id + '">Rimuovi</button></div><div class="num" style="font-weight:700">' + euro(Number(a.prezzo) * x.qty) + '</div></div>';
       }).join('') + '</div>' +
       '<div class="riepilogo">' + (nonDisp.length ? '<p class="avviso err">Qualcuno ha appena acquistato ' + (nonDisp.length > 1 ? 'alcuni articoli' : 'un articolo') + ' del tuo carrello: rimuovilo per continuare.</p>' : '') +
       rs.html + '<div style="display:grid;gap:10px;margin-top:8px"><a class="b1' + (nonDisp.length ? '" aria-disabled="true" style="opacity:.55;pointer-events:none' : '') + '" href="ordine.html">Procedi all’ordine</a><a class="b2" href="catalogo.html">Continua a guardare</a></div>' +
       '<div class="fid"><div><span>Pagamento</span><span class="mut">Carta, Postepay, PayPal</span></div><div><span>Diritto di recesso</span><span class="mut">14 giorni</span></div><div><span>Domande?</span><a class="mut" href="https://wa.me/' + CFG.wa + '">WhatsApp 389 043 4162</a></div></div></div></div></div>';
+    var cambiaQta = function (id, v) { salvaBorsa(borsa().map(function (x) { return x.id === id ? {id: id, qty: Math.max(1, v)} : x; })); paginaBorsa(); };
+    document.querySelectorAll('[data-qmeno]').forEach(function (b) { b.addEventListener('click', function () { var id = Number(b.getAttribute('data-qmeno')); var r = righe.filter(function (x) { return x.a.id === id; })[0]; cambiaQta(id, r.qty - 1); }); });
+    document.querySelectorAll('[data-qpiu]').forEach(function (b) { b.addEventListener('click', function () { var id = Number(b.getAttribute('data-qpiu')); var r = righe.filter(function (x) { return x.a.id === id; })[0]; cambiaQta(id, Math.min(stockEff(r.a), r.qty + 1)); }); });
+    document.querySelectorAll('[data-qta]').forEach(function (inp) { inp.addEventListener('change', function () { var id = Number(inp.getAttribute('data-qta')); var r = righe.filter(function (x) { return x.a.id === id; })[0]; cambiaQta(id, Math.min(stockEff(r.a), Math.floor(Number(inp.value) || 1))); }); });
     document.querySelectorAll('[data-togli]').forEach(function (b) {
       b.addEventListener('click', function () {
         var id = Number(b.getAttribute('data-togli'));
@@ -439,7 +455,7 @@ var paginaOrdine = function () {
       var rs = riepilogo(righe, cons, form.regalo.checked);
       document.querySelectorAll('[data-regalo-costo]').forEach(function (x) { x.textContent = String(IMPOSTAZIONI.regalo_costo).replace('.', ','); });
       box.innerHTML = '<h2 style="font-size:22px;margin-bottom:10px">Il tuo ordine</h2>' + righe.map(function (x) {
-        return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px"><span>' + esc(x.a.titolo) + (x.qty > 1 ? ' ×' + x.qty : '') + '</span><span class="num">' + euro(Number(x.a.prezzo) * x.qty) + '</span></div>';
+        return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px"><span>' + esc(x.a.titolo) + ' × ' + x.qty + (x.qty > 1 ? ' pezzi' : ' pezzo') + '</span><span class="num">' + euro(Number(x.a.prezzo) * x.qty) + '</span></div>';
       }).join('') + rs.html;
       document.getElementById('b-invia').textContent = (form.pagamento.value === 'whatsapp' ? 'Conferma ordine · ' : 'Continua e paga · ') + euro(rs.tot);
     };

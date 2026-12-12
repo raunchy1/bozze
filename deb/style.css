@@ -115,8 +115,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (min-width:760px){.griglia{grid-template-columns:repeat(3,1fr);column-gap:20px}}
 @media (min-width:1080px){.griglia{grid-template-columns:repeat(4,1fr)}}
 .art{text-decoration:none;display:block}
-.art .ph{aspect-ratio:1/1;border-radius:var(--r);overflow:hidden;background:var(--soft);position:relative}
-.art .ph img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.art .ph{aspect-ratio:4/5;border-radius:var(--r);overflow:hidden;background:var(--soft);position:relative}
+.art .ph::before,.galleria .grande::before{content:'';position:absolute;inset:-24px;background-image:var(--f);background-size:cover;background-position:center;filter:blur(22px) saturate(1.1);opacity:.55}
+.art .ph img{position:relative;width:100%;height:100%;object-fit:contain;transition:transform .3s}
 .art:hover .ph img{transform:scale(1.03)}
 .art .t{font-size:15px;line-height:1.35;margin-top:10px;font-weight:500}
 .art .p{font-size:16px;font-weight:700;margin-top:2px}
@@ -140,13 +141,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* articolo */
 .scheda{display:grid;gap:22px;padding-top:0}
 @media (min-width:900px){.scheda{grid-template-columns:1.1fr 1fr;gap:48px;padding-top:28px}}
-.galleria .grande{aspect-ratio:1/1;background:var(--soft);overflow:hidden;margin:0 calc(-1 * var(--pad))}
+.galleria .grande{aspect-ratio:4/5;background:var(--soft);overflow:hidden;margin:0 calc(-1 * var(--pad));position:relative}
 @media (min-width:900px){.galleria .grande{margin:0;border-radius:var(--r)}}
-.galleria .grande img{width:100%;height:100%;object-fit:cover}
+.galleria .grande img{position:relative;width:100%;height:100%;object-fit:contain}
 .miniature{display:flex;gap:8px;margin-top:10px}
 .miniature button{width:68px;height:68px;padding:0;border:0;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--soft)}
 .miniature button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
-.miniature img{width:100%;height:100%;object-fit:cover}
+.miniature img{width:100%;height:100%;object-fit:contain}
 .info h1{font-size:clamp(28px,4vw,38px);margin-top:4px}
 .prezzo{font-family:var(--h);font-size:28px;margin-top:8px}
 .info .desc{margin-top:14px;color:#2f2f2d;max-width:60ch}
@@ -162,7 +163,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* borsa */
 .riga-borsa{display:grid;grid-template-columns:84px 1fr auto;gap:14px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
 .riga-borsa .ph{width:84px;height:84px;border-radius:var(--r);overflow:hidden;background:var(--soft)}
-.riga-borsa .ph img{width:100%;height:100%;object-fit:cover}
+.riga-borsa .ph img{width:100%;height:100%;object-fit:contain}
 .riga-borsa .t{font-weight:500;line-height:1.35;text-decoration:none}
 .link-btn{background:none;border:0;padding:8px 0;min-height:44px;font-size:14px;text-decoration:underline;cursor:pointer;color:var(--ink2)}
 .colonne{display:grid;gap:28px}
@@ -336,3 +337,17 @@ body::after{content:"";position:fixed;inset:0;border:10px solid var(--verde);poi
 .ferie-box h1{font-size:34px;margin:14px 0 8px}
 .ferie-msg{font-size:17px;line-height:1.55}
 body.ferie .cerca,body.ferie .bag,body.ferie .nav a[data-cat]{display:none}
+
+/* disponibilita e quantita */
+.pezzi{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;color:var(--verde2);background:var(--soft);padding:2px 8px;border-radius:10px}
+.qta{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.qta .step{display:inline-flex;align-items:center;border:1.5px solid var(--ink);border-radius:var(--r);overflow:hidden;background:#fff}
+.qta .step button{width:46px;height:50px;border:0;background:#fff;font-size:20px;cursor:pointer}
+.qta .step button:disabled{opacity:.35;cursor:default}
+.qta .step input{width:52px;height:50px;border:0;text-align:center;font-size:17px;font-weight:700;-moz-appearance:textfield;appearance:textfield}
+.qta .step input::-webkit-outer-spin-button,.qta .step input::-webkit-inner-spin-button{-webkit-appearance:none}
+.qta small{color:var(--ink2);font-size:14px}
+.riga-borsa .qta{margin-top:8px}
+.riga-borsa .qta .step button{width:38px;height:40px}
+.riga-borsa .qta .step input{width:44px;height:40px;font-size:15px}
+.riga-borsa .unit{font-size:13.5px;color:var(--ink2);margin-top:6px}
